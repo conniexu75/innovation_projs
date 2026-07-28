@@ -43,6 +43,7 @@ program main
         event_study, samp(`t') timeframe(10) startyr(1945) endyr(1969) delta(excluded_inst_ln_y_diff) ymax(1) ygap(0.1) fes(`main_fes') fol(main)
         event_study, samp(`t') timeframe(10) startyr(1970) endyr(1994) delta(excluded_inst_ln_y_diff) ymax(1) ygap(0.1) fes(`main_fes') fol(main)
         event_study, samp(`t') timeframe(10) startyr(1995) endyr(2023) delta(excluded_inst_ln_y_diff) ymax(1) ygap(0.1) fes(`main_fes') fol(main)
+        event_study, samp(`t') timeframe(10) ymax(1) ygap(0.1) delta(excluded_inst_ln_y_diff) yvar(unique_coathrs) fes(`main_fes') fol(main) het_analysis(0)
         event_study, samp(`t') timeframe(10) ymax(1) ygap(0.1) delta(star_inst_ln_y_diff) fes(`main_fes') fol(main)
         event_study, samp(`t') timeframe(10) ymax(1) ygap(0.1) delta(excluded_inst_ln_nocite_diff) yvar(ln_nocite) fes(`main_fes') fol(main) het_analysis(0)
         event_study, samp(`t') timeframe(10) ymax(1) ygap(0.1) delta(excluded_inst_ln_none_diff) yvar(ln_none) fes(`main_fes') fol(main) het_analysis(0)
@@ -51,11 +52,13 @@ program main
         event_study, samp(`t') timeframe(10) ymax(1) ygap(0.1) delta(tot_ls_diff) fes(`main_fes') fol(main) het_analysis(0) 
         event_study, samp(`t') timeframe(10) ymax(1) ygap(0.1) delta(excluded_tot_diff) fes(`main_fes') fol(main) het_analysis(1)
         event_study, samp(`t') timeframe(10) ymax(1) ygap(0.1) delta(excluded_tot_diff) yvar(avg_us_athrs) fes(`main_fes') fol(main) het_analysis(0)
-        event_study, samp(`t') timeframe(10) ymax(1) ygap(0.1) delta(excluded_tot_diff) yvar(unique_us_coathrs) fes(`main_fes') fol(main) het_analysis(0)
+        event_study, samp(`t') timeframe(10) ymax(1) ygap(0.1) delta(msa_ln_y_diff) fes(`main_fes') fol(main) het_analysis(0)
+        event_study, samp(`t') timeframe(10) ymax(1) ygap(0.1) delta(msa_y_diff) fes(`main_fes') fol(main) het_analysis(0)
+*        event_study, samp(`t') timeframe(10) ymax(1) ygap(0.1) delta(excluded_tot_diff) yvar(unique_us_coathrs) fes(`main_fes') fol(main) het_analysis(0)
         combine_figures, samp(`t')
         qui matrix_to_txt, saving("../output/tables/post_mean_`t'.txt") matrix(post_mean_`t') title(<tab:post_mean_`t'>) format(%20.4f) replace
     }
-    mat sum_stats = stat_year_second , stat_year, stat_year_firstlast
+    mat sum_stats = stat_year_second
     qui matrix_to_txt, saving("../output/tables/sum_stats.txt") matrix(sum_stats) title(<tab:sum_stats>) format(%20.4f) replace
     qui coathr_locs, samp(year_second)
     qui coathr_prod, samp(year_second)
@@ -69,7 +72,7 @@ program get_full_mover_picture
     bys athr_id (year): gen which_place = sum(place_count)
     by athr_id: gen athr_counter =  _n == 1
     bys athr_id (year) : gen move_year = year if place_count == 1  & _n != 1 & year[_n-1] == year-1
-    replace move_year = move_year - 3
+*    replace move_year = move_year - 3
     bys athr_id : egen first_pub_yr  = min(year)
     bys athr_id : egen last_pub_yr  = max(year)
     gcontract athr_id  move_year  num_moves first_pub_yr last_pub_yr
@@ -359,6 +362,7 @@ program make_dest_origin
     bys inst_id year: gen tag = _n == 1 
     bys inst_id : egen denom = total(tag) 
     merge m:1 inst_id  year using ../temp/inst_year_`samp'_collapsed, assert(1 2 3) keep(3) nogen 
+	merge m:1 msa_comb  year using ../temp/msa_year_`samp'_collapsed, assert(1 2 3) keep(3) nogen 
     bys inst_id: egen old_num = total(avg_yr_ln_y * tag)
     bys inst_id: egen old_num_nocite = total(avg_yr_ln_nocite * tag)
     bys inst_id: egen old_num_none = total(avg_yr_ln_none * tag)
@@ -380,15 +384,22 @@ program make_dest_origin
     replace excluded_star_inst_ln_y = old_star_num/denom if stars != 1 
     merge m:1 inst_id  using ../temp/inst_`samp'_collapsed, assert(1 2 3) keep(3) nogen
     merge m:1 inst_id  using ../temp/merged_data, assert(1 2 3) keep(1 3) nogen
-    merge m:1 msa_comb using ../temp/msa_`samp'_collapsed, assert(1 2 3) keep(3) nogen keepusing(msa_ln_x msa_athr_cnt msa_rank) 
+    merge m:1 msa_comb using ../temp/msa_`samp'_collapsed, assert(1 2 3) keep(3) nogen keepusing(msa_ln_x msa_athr_cnt msa_rank msa_ln_y msa_y msa_sum_ln_y)
+	gen excluded_msa_mean = (msa_sum_ln_y - ln_y) / (msa_athr_cnt_id - 1)
+	bys msa_comb year: gen msa_tag = _n == 1
+	bys msa_comb: egen msa_denom = total(msa_tag)
+	bys msa_comb: egen old_msa_num = total(msa_ln_y * msa_tag)
+	gen new_msa_num = old_msa_num + (excluded_msa_mean - msa_ln_y)
     gen msa_noinst_athr = msa_athr_cnt-inst_athr_cnt
+	gen excluded_msa_ln_y = new_msa_num / msa_denom
     replace excluded_tot = ln(excluded_tot)
+    replace msa_y = ln(msa_y)
     replace tot_ls = ln(tot_ls)
     replace fed_ls_fund = ln(fed_ls_fund)
     replace nonfed_ls_fund = ln(nonfed_ls_fund)
     save ../output/make_delta_figs_inst_`samp', replace
     hashsort athr_id which_place year
-    foreach var in avg_ln_y avg_ln_nocite excluded_inst_ln_y excluded_star_inst_ln_y excluded_inst_ln_nocite excluded_inst_ln_none inst_ln_nocite inst_ln_none inst_ln_y x inst_ln_x msa_athr_cnt msa_ln_x star_inst_ln_y inst_prob_cns inst_ln_cns_y inst_cns_athr msa_noinst_athr excluded_tot tot_ls nonfed_ls_fund fed_ls_fund {
+    foreach var in avg_ln_y avg_ln_nocite excluded_inst_ln_y excluded_star_inst_ln_y excluded_inst_ln_nocite excluded_inst_ln_none inst_ln_nocite inst_ln_none inst_ln_y x inst_ln_x msa_athr_cnt msa_ln_x star_inst_ln_y inst_prob_cns inst_ln_cns_y inst_cns_athr msa_noinst_athr excluded_tot tot_ls nonfed_ls_fund fed_ls_fund msa_ln_y msa_y excluded_msa_mean {
         if strpos("`var'", "avg_") == 0 {
             local type "Destination-Origin Difference in"
             local stem = subinstr(subinstr("`var'", "msa_","",.), "inst_", "",.)
@@ -603,6 +614,8 @@ program event_study
     local suf = ""
     if strpos("`delta'", "star") == 0 local delta_suf = "" 
     if "`delta'" == "tot_ls_diff" local delta_suf = "_tot_ls"
+    if "`delta'" == "msa_ln_y_diff" local delta_suf = "_city"
+    if "`delta'" == "msa_y_diff" local delta_suf = "_city_y"
     if "`delta'" == "fed_ls_fund_diff" local delta_suf = "_fed_ls"
     if "`delta'" == "nonfed_ls_fund_diff" local delta_suf = "_nonfed_ls"
     if "`delta'" == "excluded_tot_diff" local delta_suf = "_tot_otpt"
@@ -621,7 +634,7 @@ program event_study
     local suf = "`suf'`delta_suf'" 
     preserve
     cap mat drop row es 
-    reghdfe `yvar' `lags' `leads' lag1 treat `int_lags' int_treat `int_leads' int_lag1  if `c' , absorb(`fes') vce(cluster inst)
+    reghdfe `yvar' `lags' `leads' lag1 treat `int_lags' int_treat `int_leads' int_lag1  if `c' , absorb(`fes') vce(cluster athr_id)
     estimates save ../output/`fol'/es_`startyr'_`endyr'_`samp'`suf', replace
     gunique athr_id if `c' 
     local num_movers = r(unique) 
@@ -647,13 +660,13 @@ program event_study
     replace rel = rel+ 1 if rel >= -1
     replace rel = -1 if rel == `timeframe'+1
     sum b if inrange(rel, -`timeframe',-2)
-    local pre_mean : di %3.2f r(mean)
+    local pre_mean : di %10.4f r(mean)
     sum b if inrange(rel, 1,`timeframe')
-    local post_mean : di %3.2f r(mean)
+    local post_mean : di %10.4f r(mean)
     if "`delta'" == "excluded_inst_ln_y_diff" & "`fol'" == "main" {
         mat post_mean_`samp' = nullmat(post_mean_`samp') \ (`post_mean' , r(sd))
     }
-    if inlist("`delta'" , "star_inst_ln_y_diff", "nonfed_ls_fund_diff", "fed_ls_fund_diff" , "tot_ls_diff", "excluded_tot_diff")  {
+    if inlist("`delta'" , "msa_ln_y_diff", "excluded_msa_ln_y_diff")  {
         mat post_mean_`samp' = nullmat(post_mean_`samp') \ (`post_mean', r(sd))
     }
     save ../temp/`fol'_es_coefs_`startyr'_`endyr'_`samp'`suf', replace
@@ -732,7 +745,7 @@ program event_study
             local suf = "`suf'`delta_suf'" 
             preserve
             cap mat drop row es 
-            reghdfe `yvar' `lags' `leads' lag1 treat `int_lags' int_treat `int_leads' int_lag1  if `c' , absorb(`fes') vce(cluster inst)
+            reghdfe `yvar' `lags' `leads' lag1 treat `int_lags' int_treat `int_leads' int_lag1  if `c' , absorb(`fes') vce(cluster athr_id)
             estimates save ../output/`fol'/es_`startyr'_`endyr'_`samp'`suf', replace
             gunique athr_id if `c'
             local num_movers = r(unique)
@@ -968,14 +981,19 @@ end
 program coathr_locs
     syntax, samp(str)
     use ../temp/mover_temp_`samp', clear
-    keep if analysis_cond == 1
-    gcontract athr_id year move_year
+    * screen all single-inst movers, not just analysis_cond ones; movers dropped
+    * by the move-year window filter have missing move_year, so proxy it with
+    * their first observed year at the destination
+    keep if mover == 1 & num_moves == 1
+    bys athr_id: egen dest_yr = min(cond(dest == 1, year, .))
+    replace move_year = dest_yr if mi(move_year)
+    drop dest_yr
+    gcontract athr_id year move_year analysis_cond
     drop _freq
-    save ../temp/samp_restrict_`samp', replace 
+    save ../temp/samp_restrict_`samp', replace
 
-    use if analysis_cond == 1 & origin == 1 using ../temp/mover_temp_`samp' , clear  
-    replace move_year = move_year + 3
-    gcontract athr_id inst_id msa_comb 
+    use if mover == 1 & num_moves == 1 & origin == 1 using ../temp/mover_temp_`samp' , clear
+    gcontract athr_id inst_id msa_comb
     gisid athr_id
     rename athr_id focal_id
     rename msa_comb origin_msa
@@ -983,8 +1001,7 @@ program coathr_locs
     drop _freq
     save ../temp/mover_origin_`samp', replace
 
-    use if analysis_cond == 1 & dest == 1 using ../temp/mover_temp_`samp' , clear  
-    replace move_year = move_year + 3
+    use if mover == 1 & num_moves == 1 & dest == 1 using ../temp/mover_temp_`samp' , clear
     gcontract athr_id inst_id msa_comb
     gisid athr_id
     rename athr_id focal_id
@@ -1029,7 +1046,7 @@ program coathr_locs
     use ../temp/focal_list_`samp', clear
     joinby pmid using ../temp/coauthors_`samp'
     drop if focal_id == athr_id
-    gcontract focal_id year athr_id inst_id msa_comb coathr* move_year
+    gcontract focal_id year athr_id inst_id msa_comb coathr* move_year analysis_cond
     drop _freq
     merge m:1 focal_id using ../temp/mover_origin_`samp', assert(1 2 3) keep(3) nogen
     merge m:1 focal_id using ../temp/mover_dest_`samp', assert(1 2 3) keep(3) nogen
@@ -1041,10 +1058,24 @@ program coathr_locs
     gen same_origin_msa = origin_msa == coathr_msa
     gen same_dest_msa = coathr_msa == dest_msa 
     gen rel = year - move_year 
-    gcollapse (sum) same* (mean) num_coathrs (mean) move_year, by(focal_id rel)
+    gcollapse (sum) same* (mean) num_coathrs (mean) move_year analysis_cond (min) year, by(focal_id rel)
     foreach v in inst msa origin_inst dest_inst origin_msa dest_msa {
         gen share_`v' = same_`v'/num_coathrs
     }
+    preserve
+    keep if same_dest_inst > 0 
+    hashsort focal_id rel                                                                           
+    bys focal_id (rel): gen first_yr = _n == 1                                                      
+    keep if first_yr == 1                                                                           
+*    drop if !inrange(rel, -10,10)
+    contract focal_id year                                                                          
+    drop _freq                                                                                      
+    rename focal_id athr_id                                                                         
+    rename year move_year                                                                                                                                                                                                                                               
+    save ../output/new_mv_yr, replace
+    restore
+    * keep the coauthor-share figures on the original analysis sample
+    keep if analysis_cond == 1
     gcollapse (mean) share*, by(rel)
     tw (line share_origin_inst rel if inrange(rel,-10,10), lcolor(lavender%70))  ///
         (line share_dest_inst rel if inrange(rel,-10,10), lcolor(orange%70))   ///
@@ -1176,7 +1207,7 @@ program coathr_prod
     local suf = ""
     preserve
     cap mat drop row es 
-    reghdfe `yvar' `leads' `lags' lead1 , absorb(`fes') vce(cluster inst)
+    reghdfe `yvar' `leads' `lags' lead1 , absorb(`fes') vce(cluster athr_id)
     gunique athr_id  if !mi(`delta')
 
     local num_movers =r(unique) 
@@ -1244,7 +1275,7 @@ program coathr_prod
     local suf = ""
     preserve
     cap mat drop row es
-    reghdfe `yvar' `leads' `lags' lead1 , absorb(`fes') vce(cluster inst)
+    reghdfe `yvar' `leads' `lags' lead1 , absorb(`fes') vce(cluster athr_id)
     gunique athr_id 
     local num_movers = r(unique)
     foreach var in `leads' `lags' lead1 {

@@ -1,5 +1,5 @@
 --------------------------------------------------------------------------------
-Makelog started: 2024-09-28 12:08:11
+Makelog started: 2025-09-07 23:02:38
 Working directory: /export/projects4/achandra_basicscience/analysis/science_geo/athr_prod_descriptives/code
 --------------------------------------------------------------------------------
 External links successfully created!
@@ -15,7 +15,7 @@ ___/   /   /___/   /   /___/       MP—Parallel Edition
                                    800-STATA-PC        https://www.stata.com
                                    979-696-4600        stata@stata.com
 
-Stata license: Unlimited-user 4-core network, expiring 17 Nov 2024
+Stata license: Unlimited-user 4-core network, expiring 17 Nov 2025
 Serial number: 501809301897
   Licensed to: Harvard Business School
                Research Computing
@@ -24,7 +24,8 @@ Notes:
       1. Stata is running in batch mode.
       2. Unicode is supported; see help unicode_advice.
       3. More than 2 billion observations are allowed; see help obs_advice.
-      4. Maximum number of variables is set to 120,000; see help set_maxvar.
+      4. Maximum number of variables is set to 5,000 but can be increased;
+          see help set_maxvar.
 
 . do "/export/projects4/achandra_basicscience/analysis/science_geo/athr_prod_de
 > scriptives/code/analysis.do" 
@@ -72,66 +73,116 @@ not available in non-GUI version
 . 
 . program main
   1.     di "OUTPUT START"
-  2.     foreach athr_type in year_firstlast year {
-  3.         di "ALL: impact_cite_affl_wt"
+  2.     foreach athr_type in year_second {
+  3.         identify_movers, athr(`athr_type')
   4.         athr_loc, athr(`athr_type') samp(all) wt_var(impact_cite_affl_wt) 
-  5.         top_insts, athr(`athr_type') samp(all) wt_var(impact_cite_affl_wt)
->  
-  6.         di "CNS: impact_cite_affl_wt"
-  7.         athr_loc, athr(`athr_type') samp(cns) wt_var(impact_cite_affl_wt) 
-  8.         output_tables, athr(`athr_type') samp(cns)
-  9.         output_tables, athr(`athr_type') samp(all) 
- 10.         map, athr(`athr_type') samp(all) 
- 11.     }
- 12. end
+> global(1) loc(inst_id)
+  5.         athr_loc, athr(`athr_type') samp(all) wt_var(impact_cite_affl_wt) 
+> global(0) loc(inst_id)
+  6.         athr_loc, athr(`athr_type') samp(all) wt_var(impact_cite_affl_wt) 
+> global(0) loc(msa_comb)
+  7.         *athr_loc, athr(`athr_type') samp(all) wt_var(impact_cite_affl_wt)
+>  global(1) loc(msa_c_world)
+.         top_insts, athr(`athr_type') samp(all) wt_var(impact_cite_affl_wt) 
+  8.         output_tables, athr(`athr_type') samp(all) 
+  9.     }
+ 10. end
 
 . 
+. program identify_movers 
+  1.     syntax, athr(str) 
+  2.     use ../external/samp/athr_panel_full_comb_`athr'_global, clear 
+  3.     if inst == "City of Hope" {
+  4.         replace inst_id = "I1301076528"
+  5.         replace region = "California"
+  6.         replace msa_c_world = "Los Angeles-Long Beach-Anaheim, US"
+  7.         replace city = "Duarte" 
+  8.         replace us_state = "CA"
+  9.         replace msa_comb = "Los Angeles-Long Beach-Anaheim, CA"
+ 10.         replace msatitle = "Los Angeles-Long Beach-Anaheim, CA"
+ 11.     }
+ 12.     replace msa_comb = "Bay Area, CA" if inst_id == "I180670191"
+ 13.     replace msa_c_world = "Bay Area, US" if inst_id == "I180670191"
+ 14.     replace msacode  = "C1446" if inst_id == "I180670191"
+ 15.     replace us_state = "CA" if inst_id == "I180670191"
+ 16.     replace state = "San Francisco" if inst_id == "I180670191"
+ 17.     replace inst = "Mayo Clinic" if strpos(inst, "Mayo Clinic")
+ 18.     replace inst_id = "I1330342723" if inst == "Mayo Clinic"
+ 19.     replace msa_comb = "Rochester, MN" if inst == "Mayo Clinic"
+ 20.     keep if inrange(year, 2015, 2023)
+ 21.     bys athr_id inst_id: gen id_cnt =_n == 1
+ 22.     bys athr_id : egen mover = sum(id_cnt)
+ 23.     replace mover = mover > 1
+ 24.     bys inst_id: egen tot_athrs = total(id_cnt)
+ 25.     bys inst_id: egen tot_movers = total(mover * id_cnt)
+ 26.     gcontract inst_id tot_athrs tot_movers 
+ 27.     drop _freq
+ 28.     save ../temp/inst_stats, replace
+ 29. end
+
 . program athr_loc
-  1.     syntax, athr(str) samp(str) wt_var(str) 
+  1.     syntax, athr(str) samp(str) wt_var(str) global(int) loc(str)
   2.     local jrnls = ""
   3.     if "`samp'" == "cns" local jrnls "_cns"
-  4.     use ../external/samp/athr_panel_full_comb_`athr'`jrnls', clear 
-  5.     keep if country == "United States"
-  6.     replace inst = "Mass General Brigham" if inlist(inst, "Massachusetts G
-> eneral Hospital" , "Brigham and Women's Hospital")
-  7.     local end 20
-  8.     foreach loc in us_state msa_comb inst {
-  9.         if "`loc'" == "inst"  {
- 10.             local end 50
- 11.         }
- 12.         preserve
- 13.         bys `loc' athr_id : gen athr_cnt = _n == 1
- 14.         bys `loc' : egen num_athrs = total(athr_cnt)
- 15.         bys `loc': gen `loc'_cnt = _n == 1
- 16.         sum num_athrs if `loc'_cnt == 1
- 17.         gen wt = num_athrs/r(sum)
- 18.         sum `wt_var'
- 19.         local total = r(sum)
- 20.         gen wt_prod   = wt * `wt_var'
- 21.         sum wt_prod 
- 22.         local sum = r(sum)
- 23.         gen scale = `total'/`sum'
- 24.         replace wt_prod = scale * wt_prod
- 25.         collapse (mean) `wt_var' wt_prod,  by(`loc')
- 26.         tw hist `wt_var' , frac bin(50) color(ebblue%50) ytitle("Share of 
+  4.     use ../external/samp/athr_panel_full_comb_`athr'`jrnls'_global, clear 
+  5.     replace msa_comb = "Bay Area, CA" if inst_id == "I180670191"
+  6.     replace msa_c_world = "Bay Area, US" if inst_id == "I180670191"
+  7.     replace msacode  = "C1446" if inst_id == "I180670191"
+  8.     replace us_state = "CA" if inst_id == "I180670191"
+  9.     replace state = "San Francisco" if inst_id == "I180670191"
+ 10.     replace inst = "Mayo Clinic" if strpos(inst, "Mayo Clinic")
+ 11.     replace inst_id = "I1330342723" if inst == "Mayo Clinic"
+ 12.     replace msa_comb = "Rochester, MN" if inst == "Mayo Clinic"
+ 13.     keep if inrange(year, 2015, 2023)
+ 14.     fmerge m:1 inst_id using ../temp/inst_stats, assert(2 3) keep(3) nogen
+ 15.     local end 20
+ 16.     if "`loc'" == "inst_id"  {
+ 17.         local end 50
+ 18.     }
+ 19.     if `global' == 1  {
+ 20.         keep if country != "United States" 
+ 21.     }
+ 22.     if `global' == 0 {
+ 23.         keep if country == "United States" 
+ 24.     }
+ 25.     drop if mi(`loc')
+ 26.     gen log_`wt_var'=log(`wt_var')
+ 27.     drop if tot_athrs <100 
+ 28.     if `global' == 0 {
+ 29.         drop if tot_movers < 10
+ 30.     }
+ 31.     collapse (sum) tot_`wt_var' = `wt_var' (mean) `wt_var'  log_`wt_var' t
+> ot* (firstnm) country inst,  by(`loc' year)
+ 32.     collapse (mean) `wt_var' log_`wt_var' tot* (firstnm) country inst,  by
+> (`loc')
+ 33.     tw hist log_`wt_var' , frac bin(50) color(ebblue%50) ytitle("Share of 
 > ${`loc'_name}") xtitle("Log Avg. Productivity")
- 27.         graph export ../output/figures/dist_`loc'.pdf, replace
- 28.         tw hist wt_prod , frac bin(50) color(ebblue%50) ytitle("Share of $
-> {`loc'_name}") xtitle("Wt. Log Avg. Productivity")
- 29.         graph export ../output/figures/wt_dist_`loc'.pdf, replace
- 30.         qui hashsort -wt_prod 
- 31.         qui drop if mi(`loc')
- 32.         gen rank = _n 
- 33.         save ../temp/rankings_`loc'_`athr'`jrnls', replace
- 34.         drop rank
- 35.         qui count
- 36.         local rank_end = min(r(N),`end') 
- 37.         li `loc' wt_prod in 1/`rank_end'
- 38.         mkmat wt_prod in 1/`rank_end', mat(top_`loc'_`athr'`jrnls')
- 39.         qui save ../temp/`loc'_rank_`athr'`jrnls', replace
- 40.         restore
- 41.     }
- 42. end
+ 34.     graph export ../output/figures/dist_`loc'_global`global'.pdf, replace
+ 35.     qui hashsort -`wt_var'
+ 36.     qui drop if mi(`loc')
+ 37.     gen rank = _n 
+ 38.     save ../temp/rankings_`loc'_`athr'`jrnls'_global`global', replace
+ 39.     drop rank
+ 40.     qui count
+ 41.     local rank_end = min(r(N),`end') 
+ 42.     if "`loc'" == "inst_id"  & `global' == 0 {
+ 43.         li inst `wt_var' in 1/`rank_end'
+ 44.     }
+ 45.     if "`loc'" == "inst_id"  & `global' == 1 {
+ 46.         li inst country `wt_var' in 1/`rank_end'
+ 47.     }
+ 48.     if "`loc'" == "msa_comb" & `global' == 0 {
+ 49.         merge 1:1 msa_comb using ../external/rank/top_msa_comb_output, kee
+> p(3) nogen
+ 50.         qui hashsort -`wt_var'
+ 51.         li `loc' `wt_var' perc in 1/`rank_end'
+ 52.     }
+ 53.     else {
+ 54.         li `loc' `wt_var' in 1/`rank_end'
+ 55.     }
+ 56.     mkmat `wt_var' in 1/`rank_end', mat(top_`loc'_`athr'`jrnls')
+ 57.     qui save ../temp/`loc'_rank_`athr'`jrnls'_global`global', replace
+ 58. end
 
 . 
 . program map
@@ -180,112 +231,133 @@ not available in non-GUI version
  37.     save usa_msa_shp_clean.dta, replace
  38. 
 .     use if !mi(msa_comb) & inrange(year, 1945, 2023) using ../external/samp/a
-> thr_panel_full_`athr', clear
- 39.     merge m:1 msacode using ../external/geo/msas, assert(1 2 3) keep(1 3) 
+> thr_panel_full_`athr'_global, clear
+ 39.     replace msa_comb = "Bay Area, CA" if inst_id == "I180670191"
+ 40.     replace msa_c_world = "Bay Area, US" if inst_id == "I180670191"
+ 41.     replace msacode  = "C1446" if inst_id == "I180670191"
+ 42.     replace us_state = "CA" if inst_id == "I180670191"
+ 43.     replace state = "San Francisco" if inst_id == "I180670191"
+ 44.     merge m:1 msacode using ../external/geo/msas, assert(1 2 3) keep(1 3) 
 > nogen
- 40.     replace msa_comb = msatitle if !mi(msatitle)
- 41.     replace msa_comb = "San Francisco-Oakland-Hayward, CA" if msa_comb == 
+ 45.     replace msa_comb = msatitle if !mi(msatitle)
+ 46.     replace msa_comb = "San Francisco-Oakland-Hayward, CA" if msa_comb == 
 > "San Francisco-Oakland-Haywerd, CA"
- 42.     replace msa_comb = "Macon-Bibb County, GA" if msa_comb == "Macon, GA"
- 43.     bys msa_comb athr_id : gen athr_cnt = _n == 1
- 44.     bys msa_comb : egen num_athrs = total(athr_cnt)
- 45.     bys msa_comb: gen msa_comb_cnt = _n == 1
- 46.     sum num_athrs if msa_comb_cnt  == 1
- 47.     gen wt = num_athrs/r(sum)
- 48.     sum impact_cite_affl_wt
- 49.     local total = r(sum)
- 50.     gen wt_prod   = wt * impact_cite_affl_wt
- 51.     sum wt_prod 
- 52.     local sum = r(sum)
- 53.     gen scale = `total'/`sum'
- 54.     replace wt_prod = scale * wt_prod
- 55.     gcollapse (mean) wt_prod , by(msa_comb)
- 56.     save ../temp/map_samp_`samp'_`athr', replace
- 57.     
+ 47.     replace msa_comb = "Macon-Bibb County, GA" if msa_comb == "Macon, GA"
+ 48.     bys msa_comb athr_id : gen athr_cnt = _n == 1
+ 49.     bys msa_comb : egen num_athrs = total(athr_cnt)
+ 50.     bys msa_comb: gen msa_comb_cnt = _n == 1
+ 51.     sum num_athrs if msa_comb_cnt  == 1
+ 52.     gen wt = num_athrs/r(sum)
+ 53.     sum impact_cite_affl_wt
+ 54.     local total = r(sum)
+ 55.     bys msa_comb inst_id : gen inst_cnt = _n == 1
+ 56.     bys msa_comb : egen tot_insts = total(inst_cnt) 
+ 57.     bys msa_comb athr_id year : gen athr_yr_cnt = _n == 1
+ 58.     bys msa_comb year : egen athr_yrs = total(athr_yr_cnt) 
+ 59.     bys msa_comb year: gen athr_yr_id = _n == 1
+ 60.     replace athr_yrs = . if athr_yr_id != 1
+ 61.     bys msa_comb : egen avg_athr_yrs = mean(athr_yrs)
+ 62.     drop if tot_insts == 1
+ 63.     gcollapse (mean) impact_cite_affl_wt, by(msa_comb year)
+ 64.     gcollapse (mean) impact_cite_affl_wt, by(msa_comb)
+ 65.     save ../temp/map_samp_`samp'_`athr', replace
+ 66.     
 .     use usa_msa, clear
- 58.     rename NAME msa_comb
- 59.     merge 1:m msa_comb using ../temp/map_samp_`samp'_`athr', assert(1 2 3)
+ 67.     rename NAME msa_comb
+ 68.     merge 1:m msa_comb using ../temp/map_samp_`samp'_`athr', assert(1 2 3)
 >  keep(1 3) nogen
- 60.     foreach var in wt_prod {
- 61.         xtile `var'_4 = `var', nq(4)
- 62.         qui sum `var' 
- 63.         local min : dis %6.4f r(min)
- 64.         local max : dis %6.4f r(max)
- 65.         _pctile `var',percentiles(25 50 75)
- 66.         local p25: dis %6.4f r(r1)
- 67.         local p50: dis %6.4f r(r2)
- 68.         local p75: dis %6.4f r(r3)
- 69.         *local p80: dis %3.2f r(r4)
-.         colorpalette carto Teal, n(4) nograph 
- 70.         spmap  `var'_4 using usa_msa_shp_clean,  id(_ID)  fcolor(`r(p)'%50
-> ) clnumber(4) ///
->           ocolor(white ..) osize(0.15 ..) ndfcolor(gs13) ndocolor(white ..) n
-> dsize(0.15 ..) ndlabel("No data") ///
->           polygon(data("usa_state_shp_clean") ocolor(gs2) osize(0.2) fcolor(e
-> ggshell%20)) ///
->           legend(label(2 "Min-p25: `min'-`p25'") label(3 "p25-p50: `p25'-`p50
-> '") label(4 "p50-p75: `p50'-`p75'") label(5 "p75-max: `p75'-`max'") pos(4) si
-> ze(2)) legtitle("${`var'_name}")
- 71.         graph export ../output/figures/`var'_map_`samp'_`athr'.pdf, replac
-> e
- 72.     }
- 73. end
+ 69.     replace impact_cite_affl_wt= log(impact_cite_affl_wt)
+ 70.     xtile impact_cite_affl_wt_4 = impact_cite_affl_wt, nq(4)
+ 71.     qui sum impact_cite_affl_wt 
+ 72.     local min : dis %6.4f r(min)
+ 73.     local max : dis %6.4f r(max)
+ 74.     _pctile impact_cite_affl_wt,percentiles(25 50 75)
+ 75.     local p25: dis %6.4f r(r1)
+ 76.     local p50: dis %6.4f r(r2)
+ 77.     local p75: dis %6.4f r(r3)
+ 78.     *local p80: dis %3.2f r(r4)
+.     colorpalette carto Teal, n(4) nograph 
+ 79.     spmap  impact_cite_affl_wt_4 using usa_msa_shp_clean,  id(_ID)  fcolor
+> (`r(p)'%50) clnumber(4) ///
+>       ocolor(white ..) osize(0.15 ..) ndfcolor(gs13) ndocolor(white ..) ndsiz
+> e(0.15 ..) ndlabel("No data") ///
+>       polygon(data("usa_state_shp_clean") ocolor(gs2) osize(0.2) fcolor(eggsh
+> ell%20)) ///
+>       legend(label(2 "Min-p25: `min'-`p25'") label(3 "p25-p50: `p25'-`p50'") 
+> label(4 "p50-p75: `p50'-`p75'") label(5 "p75-max: `p75'-`max'") pos(4) size(2
+> )) legtitle("${impact_cite_affl_wt_name}")
+ 80.     graph export ../output/figures/impact_cite_affl_wt_map_`samp'_`athr'.p
+> df, replace
+ 81. end
 
 . 
 . program top_insts
   1.     syntax, athr(str) samp(str) wt_var(str) 
   2.     local jrnls = ""
   3.     if "`samp'" == "cns" local jrnls "_cns"
-  4.     use ../external/samp/athr_panel_full_comb_`athr'`jrnls', clear 
-  5.     keep if country == "United States"
-  6.     replace inst = "Mass General Brigham" if inlist(inst, "Massachusetts G
-> eneral Hospital" , "Brigham and Women's Hospital")
-  7.     local end 10
-  8.     preserve
-  9.     bys msa_comb athr_id : gen athr_cnt = _n == 1
- 10.     bys msa_comb : egen num_athrs = total(athr_cnt)
- 11.     bys msa_comb: gen msa_comb_cnt = _n == 1
- 12.     sum num_athrs if msa_comb_cnt == 1
- 13.     gen wt = num_athrs/r(sum)
- 14.     sum `wt_var'
- 15.     local total = r(sum)
- 16.     gen wt_prod   = wt * `wt_var'
- 17.     sum wt_prod 
- 18.     local sum = r(sum)
- 19.     gen scale = `total'/`sum'
- 20.     replace wt_prod = scale * wt_prod
- 21.     bys msa_comb: egen avg = mean(wt_prod)
- 22.     gen neg_avg = -avg
- 23.     replace neg_avg = . if msa_comb_cnt != 1
- 24.     egen rank = rank(neg_avg)
- 25.     hashsort msa_comb rank
- 26.     by msa_comb : replace rank = rank[_n-1] if mi(rank)
- 27.     rename rank msa_rank
- 28.     drop wt* athr_cnt scale avg neg_avg num_athrs
- 29.     bys inst athr_id : gen athr_cnt = _n == 1
- 30.     bys inst : egen num_athrs = total(athr_cnt)
- 31.     bys inst: gen inst_cnt = _n == 1
- 32.     sum num_athrs if inst_cnt == 1
- 33.     gen wt = num_athrs/r(sum)
- 34.     sum `wt_var'
- 35.     local total = r(sum)
- 36.     gen wt_prod   = wt * `wt_var'
- 37.     sum wt_prod 
- 38.     local sum = r(sum)
- 39.     gen scale = `total'/`sum'
- 40.     replace wt_prod = scale * wt_prod
- 41.     collapse (mean)  wt_prod msa_rank,  by(inst msa_comb)
- 42.     keep if msa_rank <=10
- 43.     gen neg_avg = -wt_prod
- 44.     bys  msa_comb :egen rank= rank(neg_avg)
- 45.     keep if rank <=5
- 46.     hashsort msa_rank rank
- 47.     qui count
- 48.     li msa_comb inst wt_prod 
- 49.     mkmat wt_prod , mat(inst_msa_if_wt_`athr'`jrnls')
- 50.     qui save ../temp/inst_in_msa_rank_`athr'`jrnls', replace
- 51.     restore
- 52. end
+  4.     use ../external/samp/athr_panel_full_comb_`athr'`jrnls'_global, clear 
+  5.     replace msa_comb = "Bay Area, CA" if inst_id == "I180670191"
+  6.     replace msa_c_world = "Bay Area, US" if inst_id == "I180670191"
+  7.     replace msacode  = "C1446" if inst_id == "I180670191"
+  8.     replace us_state = "CA" if inst_id == "I180670191"
+  9.     replace state = "San Francisco" if inst_id == "I180670191"
+ 10.     replace inst = "Mayo Clinic" if strpos(inst, "Mayo Clinic")
+ 11.     replace inst_id = "I1330342723" if inst == "Mayo Clinic"
+ 12.     replace msa_comb = "Rochester, MN" if inst == "Mayo Clinic"
+ 13.     if inst == "City of Hope" {
+ 14.         replace inst_id = "I1301076528"
+ 15.         replace region = "California"
+ 16.         replace msa_c_world = "Los Angeles-Long Beach-Anaheim, US"
+ 17.         replace city = "Duarte" 
+ 18.         replace us_state = "CA"
+ 19.         replace msa_comb = "Los Angeles-Long Beach-Anaheim, CA"
+ 20.         replace msatitle = "Los Angeles-Long Beach-Anaheim, CA"
+ 21.     }
+ 22.     keep if inrange(year, 2015, 2023)
+ 23.     merge m:1 inst_id using ../temp/inst_stats, assert(2 3) keep(1 3) noge
+> n
+ 24.     keep if country == "United States"
+ 25.     local end 10
+ 26.     drop if tot_athrs <100 
+ 27.     drop if tot_movers < 10
+ 28.     bys msa_comb athr_id : gen athr_cnt = _n == 1
+ 29.     bys msa_comb athr_id year : gen athr_yr_cnt = _n == 1
+ 30.     bys msa_comb : egen num_athrs = total(athr_cnt)
+ 31.     bys msa_comb: gen msa_comb_cnt = _n == 1
+ 32.     bys msa_comb year: gen yr_cnt = _n == 1
+ 33.     bys msa_comb: egen num_years = total(yr_cnt)
+ 34.     bys msa_comb year : egen athr_yrs = total(athr_yr_cnt) 
+ 35.     bys msa_comb year: gen athr_yr_id = _n == 1
+ 36.     replace athr_yrs = . if athr_yr_id != 1
+ 37.     bys msa_comb : egen avg_athr_yrs = mean(athr_yrs)
+ 38.     bys msa_comb year: egen avg_yr = mean(impact_cite_affl_wt)
+ 39.     bys msa_comb year: gen id = _n == 1 
+ 40.     replace avg_yr = . if id != 1
+ 41.     bys msa_comb : egen avg = mean(avg_yr)
+ 42.     gen neg_avg = -avg
+ 43.     replace neg_avg = . if msa_comb_cnt != 1
+ 44.     egen rank = rank(neg_avg)
+ 45.     hashsort msa_comb rank
+ 46.     by msa_comb : replace rank = rank[_n-1] if mi(rank)
+ 47.     rename rank msa_rank
+ 48.     drop  athr_cnt  avg neg_avg num_athrs
+ 49.     bys inst athr_id : gen athr_cnt = _n == 1
+ 50.     bys inst : egen num_athrs = total(athr_cnt)
+ 51.     bys inst: gen inst_cnt = _n == 1
+ 52.     sum num_athrs if inst_cnt == 1
+ 53.     collapse (mean)  impact_cite_affl_wt  msa_rank,  by(inst msa_comb year
+> )
+ 54.     collapse (mean)  impact_cite_affl_wt  msa_rank,  by(inst msa_comb)
+ 55.     keep if msa_rank <=10
+ 56.     gen neg_avg = -impact_cite_affl_wt
+ 57.     bys  msa_comb :egen rank= rank(neg_avg)
+ 58.     keep if rank <=5
+ 59.     hashsort msa_rank rank
+ 60.     qui count
+ 61.     li msa_comb inst  impact_cite_affl_wt
+ 62.     mkmat impact_cite_affl_wt, mat(inst_msa_`athr'`jrnls')
+ 63.     qui save ../temp/inst_in_msa_rank_`athr'`jrnls', replace
+ 64. end
 
 . 
 . 
@@ -293,1757 +365,986 @@ not available in non-GUI version
   1.     syntax, samp(str) athr(str) 
   2.     local jrnls = ""
   3.     if "`samp'" == "cns" local jrnls "_cns"
-  4.     foreach file in top_inst top_msa_comb inst_msa {
-  5.         cap qui matrix_to_txt, saving("../output/tables/`file'_if_wt_`athr
-> '`jrnls'.txt") matrix(`file'_if_wt_`athr'`jrnls')  ///
->            title(<tab:`file'_if_wt_`athr'`jrnls'>) format(%20.4f) replace
-  6.          }
-  7.  end
+  4.     cap mat state_msa_`athr'`jrnls' = top_us_state_`athr'`jrnls' \ top_msa
+> _comb_`athr'`jrnls' 
+  5.     cap mat all_`athr'`jrnls' = top_us_state_`athr'`jrnls' \ top_msa_comb_
+> `athr'`jrnls'  \ top_inst_`athr'`jrnls'
+  6.     foreach file in top_inst_id top_msa_comb inst_msa {
+  7.         cap qui matrix_to_txt, saving("../output/tables/`file'_`athr'`jrnl
+> s'.txt") matrix(`file'_`athr'`jrnls')  ///
+>            title(<tab:`file'_`athr'`jrnls'>) format(%20.4f) replace
+  8.          }
+  9. end
 
 . ** 
 . main
 OUTPUT START
-ALL: impact_cite_affl_wt
-(0 observations deleted)
 (0 real changes made)
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-   num_athrs |         51    4538.314    6810.953          6      33738
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-impact_cit~t |    393,404    .7852206    4.395436   .0000595   593.0812
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-     wt_prod |    393,404    .0653521     .438529   1.15e-07   61.65427
-(393,404 real changes made)
-file ../output/figures/dist_us_state.pdf saved as PDF format
-file ../output/figures/wt_dist_us_state.pdf saved as PDF format
-(file ../temp/rankings_us_state_year_firstlast.dta not found)
-file ../temp/rankings_us_state_year_firstlast.dta saved
-
-     +---------------------+
-     | us_state    wt_prod |
-     |---------------------|
-  1. |       CA   2.011316 |
-  2. |       MA   1.839499 |
-  3. |       NY   1.204548 |
-  4. |       MD   .6659856 |
-  5. |       TX   .4638484 |
-     |---------------------|
-  6. |       PA   .3484044 |
-  7. |       WA   .2559885 |
-  8. |       CT   .2311867 |
-  9. |       IL   .2278055 |
- 10. |       NC   .2103398 |
-     |---------------------|
- 11. |       MO   .1883132 |
- 12. |       MI   .1687172 |
- 13. |       NJ   .1561022 |
- 14. |       OH   .1142933 |
- 15. |       TN   .1093805 |
-     |---------------------|
- 16. |       GA   .1077082 |
- 17. |       VA   .0935094 |
- 18. |       FL   .0810991 |
- 19. |       MN   .0807295 |
- 20. |       WI   .0802434 |
-     +---------------------+
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-   num_athrs |        307    763.0456    2360.717          1      20232
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-impact_cit~t |    393,404    .7852206    4.395436   .0000595   593.0812
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-     wt_prod |    393,404    .0379671    .2830655   3.11e-09   48.35248
-(393,404 real changes made)
-file ../output/figures/dist_msa_comb.pdf saved as PDF format
-file ../output/figures/wt_dist_msa_comb.pdf saved as PDF format
-(file ../temp/rankings_msa_comb_year_firstlast.dta not found)
-file ../temp/rankings_msa_comb_year_firstlast.dta saved
-
-     +---------------------------------------------------------+
-     |                                     msa_comb    wt_prod |
-     |---------------------------------------------------------|
-  1. |               Boston-Cambridge-Newton, MA-NH   3.011226 |
-  2. |                                 Bay Area, CA   1.942088 |
-  3. |        New York-Newark-Jersey City, NY-NJ-PA   1.820869 |
-  4. | Washington-Arlington-Alexandria, DC-VA-MD-WV   .8616498 |
-  5. |                       San Diego-Carlsbad, CA   .7836422 |
-     |---------------------------------------------------------|
-  6. |           Los Angeles-Long Beach-Anaheim, CA   .5899362 |
-  7. |                Baltimore-Columbia-Towson, MD   .4837616 |
-  8. |                  Seattle-Tacoma-Bellevue, WA   .4257402 |
-  9. |  Philadelphia-Camden-Wilmington, PA-NJ-DE-MD   .4059175 |
- 10. |         Houston-The Woodlands-Sugar Land, TX   .4006745 |
-     |---------------------------------------------------------|
- 11. |                        New Haven-Milford, CT   .3569236 |
- 12. |                   Research Triangle Park, NC   .3461827 |
- 13. |           Chicago-Naperville-Elgin, IL-IN-WI   .3278151 |
- 14. |                             St. Louis, MO-IL   .2796236 |
- 15. |              Dallas-Fort Worth-Arlington, TX   .2560311 |
-     |---------------------------------------------------------|
- 16. |                                   Ithaca, NY   .2300522 |
- 17. |                                Ann Arbor, MI    .205904 |
- 18. |                               Pittsburgh, PA    .149832 |
- 19. |                                  Trenton, NJ   .1485732 |
- 20. |            Atlanta-Sandy Springs-Roswell, GA   .1404074 |
-     +---------------------------------------------------------+
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-   num_athrs |      4,256    56.83929    351.2426          1      10774
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-impact_cit~t |    393,404    .7852206    4.395436   .0000595   593.0812
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-     wt_prod |    393,404    .0096026     .065723   1.72e-09   11.19736
-(393,404 real changes made)
-file ../output/figures/dist_inst.pdf saved as PDF format
-file ../output/figures/wt_dist_inst.pdf saved as PDF format
-(file ../temp/rankings_inst_year_firstlast.dta not found)
-file ../temp/rankings_inst_year_firstlast.dta saved
-
-     +----------------------------------------------------------------+
-     |                                                inst    wt_prod |
-     |----------------------------------------------------------------|
-  1. |                                  Harvard University   4.560401 |
-  2. |                                 Stanford University   3.095654 |
-  3. |               Massachusetts Institute of Technology    2.86969 |
-  4. |                       National Institutes of Health    2.08504 |
-  5. |             University of California, San Francisco   1.965259 |
-     |----------------------------------------------------------------|
-  6. |                                Mass General Brigham   1.936194 |
-  7. |                            Johns Hopkins University   1.687878 |
-  8. |                 University of California, San Diego   1.388534 |
-  9. |                                 Columbia University   1.385639 |
- 10. |                                     Yale University   1.304645 |
-     |----------------------------------------------------------------|
- 11. |                  University of California, Berkeley   1.152063 |
- 12. |                          University of Pennsylvania   1.044306 |
- 13. |                            University of Washington   1.021986 |
- 14. |              Memorial Sloan Kettering Cancer Center    .967464 |
- 15. | The University of Texas Southwestern Medical Center   .8876687 |
-     |----------------------------------------------------------------|
- 16. |                        Dana-Farber Cancer Institute   .8869052 |
- 17. |                                  Cornell University   .8791551 |
- 18. |                  Washington University in St. Louis   .8725815 |
- 19. |                              Rockefeller University   .8371655 |
- 20. |                                 New York University   .8236049 |
-     |----------------------------------------------------------------|
- 21. |               University of California, Los Angeles   .8180882 |
- 22. |                    University of Michigan–Ann Arbor   .7630851 |
- 23. |   The University of Texas MD Anderson Cancer Center   .6631594 |
- 24. |             Icahn School of Medicine at Mount Sinai   .6188744 |
- 25. |                          Baylor College of Medicine   .6169342 |
-     |----------------------------------------------------------------|
- 26. |                  California Institute of Technology    .604231 |
- 27. |                                     Duke University   .5927525 |
- 28. |                          Scripps Research Institute    .571839 |
- 29. |         University of North Carolina at Chapel Hill   .5618986 |
- 30. |               Salk Institute for Biological Studies   .5527412 |
-     |----------------------------------------------------------------|
- 31. |                               University of Chicago   .5380912 |
- 32. |                                Princeton University   .5333351 |
- 33. |                              New York Genome Center   .5162977 |
- 34. |                     University of Wisconsin–Madison   .4403666 |
- 35. |                             Northwestern University    .421688 |
-     |----------------------------------------------------------------|
- 36. |                       Cold Spring Harbor Laboratory   .4199666 |
- 37. |                          Boston Children's Hospital   .4070722 |
- 38. |                            University of Pittsburgh   .3731571 |
- 39. |                Beth Israel Deaconess Medical Center   .3475898 |
- 40. |                   University of Southern California   .3372981 |
-     |----------------------------------------------------------------|
- 41. |                             University of Minnesota   .3287524 |
- 42. |                                    Emory University   .3189333 |
- 43. |     University of Massachusetts Chan Medical School   .3068642 |
- 44. |                               Vanderbilt University   .3009676 |
- 45. |                                   Boston University   .2747136 |
-     |----------------------------------------------------------------|
- 46. |               St. Jude Children's Research Hospital   .2689987 |
- 47. |                 Albert Einstein College of Medicine   .2664387 |
- 48. |                                  University of Utah   .2645712 |
- 49. |                            Fred Hutch Cancer Center   .2523003 |
- 50. |                   The University of Texas at Austin   .2461108 |
-     +----------------------------------------------------------------+
-(0 observations deleted)
 (0 real changes made)
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-   num_athrs |        307    763.0456    2360.717          1      20232
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-impact_cit~t |    393,404    .7852206    4.395436   .0000595   593.0812
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-     wt_prod |    393,404    .0379671    .2830655   3.11e-09   48.35248
-(393,404 real changes made)
-(393,097 real changes made, 393,097 to missing)
-(393,097 missing values generated)
-(393097 real changes made)
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-   num_athrs |      4,256    56.83929    351.2426          1      10774
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-impact_cit~t |    393,404    .7852206    4.395436   .0000595   593.0812
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-     wt_prod |    393,404    .0096026     .065723   1.72e-09   11.19736
-(393,404 real changes made)
-(2,261 observations deleted)
-(1,964 observations deleted)
-
-     +---------------------------------------------------------------------+
-  1. |                                                msa_comb             |
-     |                          Boston-Cambridge-Newton, MA-NH             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                       Harvard University | 4.560401 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
-  2. |                                                msa_comb             |
-     |                          Boston-Cambridge-Newton, MA-NH             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                    Massachusetts Institute of Technology |  2.86969 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
-  3. |                                                msa_comb             |
-     |                          Boston-Cambridge-Newton, MA-NH             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                     Mass General Brigham | 1.936194 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
-  4. |                                                msa_comb             |
-     |                          Boston-Cambridge-Newton, MA-NH             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                             Dana-Farber Cancer Institute | .8869052 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
-  5. |                                                msa_comb             |
-     |                          Boston-Cambridge-Newton, MA-NH             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                               Boston Children's Hospital | .4070722 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
-  6. |                                                msa_comb             |
-     |                                            Bay Area, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                      Stanford University | 3.095654 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
-  7. |                                                msa_comb             |
-     |                                            Bay Area, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                  University of California, San Francisco | 1.965259 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
-  8. |                                                msa_comb             |
-     |                                            Bay Area, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                       University of California, Berkeley | 1.152063 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
-  9. |                                                msa_comb             |
-     |                                            Bay Area, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                   Google (United States) | .1753075 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 10. |                                                msa_comb             |
-     |                                            Bay Area, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                    Lawrence Berkeley National Laboratory | .1721852 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 11. |                                                msa_comb             |
-     |                   New York-Newark-Jersey City, NY-NJ-PA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                      Columbia University | 1.385639 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 12. |                                                msa_comb             |
-     |                   New York-Newark-Jersey City, NY-NJ-PA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                   Memorial Sloan Kettering Cancer Center |  .967464 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 13. |                                                msa_comb             |
-     |                   New York-Newark-Jersey City, NY-NJ-PA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                   Rockefeller University | .8371655 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 14. |                                                msa_comb             |
-     |                   New York-Newark-Jersey City, NY-NJ-PA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                      New York University | .8236049 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 15. |                                                msa_comb             |
-     |                   New York-Newark-Jersey City, NY-NJ-PA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                  Icahn School of Medicine at Mount Sinai | .6188744 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 16. |                                                msa_comb             |
-     |            Washington-Arlington-Alexandria, DC-VA-MD-WV             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                            National Institutes of Health |  2.08504 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 17. |                                                msa_comb             |
-     |            Washington-Arlington-Alexandria, DC-VA-MD-WV             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                     University of Maryland, College Park | .2092775 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 18. |                                                msa_comb             |
-     |            Washington-Arlington-Alexandria, DC-VA-MD-WV             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                         Carnegie Institution for Science | .0829548 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 19. |                                                msa_comb             |
-     |            Washington-Arlington-Alexandria, DC-VA-MD-WV             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                    Georgetown University | .0828337 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 20. |                                                msa_comb             |
-     |            Washington-Arlington-Alexandria, DC-VA-MD-WV             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                       Molecular Oncology (United States) | .0765369 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 21. |                                                msa_comb             |
-     |                                  San Diego-Carlsbad, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                      University of California, San Diego | 1.388534 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 22. |                                                msa_comb             |
-     |                                  San Diego-Carlsbad, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                               Scripps Research Institute |  .571839 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 23. |                                                msa_comb             |
-     |                                  San Diego-Carlsbad, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                    Salk Institute for Biological Studies | .5527412 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 24. |                                                msa_comb             |
-     |                                  San Diego-Carlsbad, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |              La Jolla Institute For Allergy & Immunology | .1331643 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 25. |                                                msa_comb             |
-     |                                  San Diego-Carlsbad, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |       Sanford Burnham Prebys Medical Discovery Institute |   .11356 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 26. |                                                msa_comb             |
-     |                      Los Angeles-Long Beach-Anaheim, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                    University of California, Los Angeles | .8180882 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 27. |                                                msa_comb             |
-     |                      Los Angeles-Long Beach-Anaheim, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                       California Institute of Technology |  .604231 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 28. |                                                msa_comb             |
-     |                      Los Angeles-Long Beach-Anaheim, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                        University of Southern California | .3372981 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 29. |                                                msa_comb             |
-     |                      Los Angeles-Long Beach-Anaheim, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                         University of California, Irvine | .2101525 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 30. |                                                msa_comb             |
-     |                      Los Angeles-Long Beach-Anaheim, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                              Cedars-Sinai Medical Center | .1292105 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 31. |                                                msa_comb             |
-     |                           Baltimore-Columbia-Towson, MD             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                 Johns Hopkins University | 1.687878 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 32. |                                                msa_comb             |
-     |                           Baltimore-Columbia-Towson, MD             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                        University of Maryland, Baltimore | .0984661 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 33. |                                                msa_comb             |
-     |                           Baltimore-Columbia-Towson, MD             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                 Department of Embryology | .0162187 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 34. |                                                msa_comb             |
-     |                           Baltimore-Columbia-Towson, MD             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                   Lieber Institute for Brain Development | .0150844 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 35. |                                                msa_comb             |
-     |                           Baltimore-Columbia-Towson, MD             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                      Osiris Therapeutics (United States) | .0116661 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 36. |                                                msa_comb             |
-     |                             Seattle-Tacoma-Bellevue, WA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                 University of Washington | 1.021986 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 37. |                                                msa_comb             |
-     |                             Seattle-Tacoma-Bellevue, WA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                 Fred Hutch Cancer Center | .2523003 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 38. |                                                msa_comb             |
-     |                             Seattle-Tacoma-Bellevue, WA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                            Institute for Systems Biology | .0866922 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 39. |                                                msa_comb             |
-     |                             Seattle-Tacoma-Bellevue, WA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                        Allen Institute for Brain Science | .0732099 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 40. |                                                msa_comb             |
-     |                             Seattle-Tacoma-Bellevue, WA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                          Allen Institute | .0563229 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 41. |                                                msa_comb             |
-     |             Philadelphia-Camden-Wilmington, PA-NJ-DE-MD             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                               University of Pennsylvania | 1.044306 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 42. |                                                msa_comb             |
-     |             Philadelphia-Camden-Wilmington, PA-NJ-DE-MD             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                      Children's Hospital of Philadelphia | .1102026 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 43. |                                                msa_comb             |
-     |             Philadelphia-Camden-Wilmington, PA-NJ-DE-MD             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                     The Wistar Institute | .0749005 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 44. |                                                msa_comb             |
-     |             Philadelphia-Camden-Wilmington, PA-NJ-DE-MD             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                              Thomas Jefferson University | .0616998 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 45. |                                                msa_comb             |
-     |             Philadelphia-Camden-Wilmington, PA-NJ-DE-MD             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                  Fox Chase Cancer Center | .0439809 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 46. |                                                msa_comb             |
-     |                    Houston-The Woodlands-Sugar Land, TX             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |        The University of Texas MD Anderson Cancer Center | .6631594 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 47. |                                                msa_comb             |
-     |                    Houston-The Woodlands-Sugar Land, TX             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                               Baylor College of Medicine | .6169342 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 48. |                                                msa_comb             |
-     |                    Houston-The Woodlands-Sugar Land, TX             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |      The University of Texas Medical Branch at Galveston | .0799166 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 49. |                                                msa_comb             |
-     |                    Houston-The Woodlands-Sugar Land, TX             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     | The University of Texas Health Science Center at Houston | .0663731 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 50. |                                                msa_comb             |
-     |                    Houston-The Woodlands-Sugar Land, TX             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                          Rice University | .0577967 |
-     +---------------------------------------------------------------------+
-CNS: impact_cite_affl_wt
-(0 observations deleted)
 (0 real changes made)
+(0 real changes made)
+variable stateshort was str2 now str13
+(13,156 real changes made)
+(1,108 real changes made)
+(1,108 real changes made)
+(1,108 real changes made)
+(1,103,750 observations deleted)
+(562,533 real changes made)
+(file ../temp/inst_stats.dta not found)
+file ../temp/inst_stats.dta saved
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+variable stateshort was str2 now str13
+(13,156 real changes made)
+(1,108 real changes made)
+(1,108 real changes made)
+(1,108 real changes made)
+(1,103,750 observations deleted)
 
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-   num_athrs |         51    1353.569    2521.047          2      12821
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                           562,533  
+    -----------------------------------------
+(155,504 observations deleted)
+(0 observations deleted)
+(146,182 observations deleted)
+file ../output/figures/dist_inst_id_global1.pdf saved as PDF format
+(file ../temp/rankings_inst_id_year_second_global1.dta not found)
+file ../temp/rankings_inst_id_year_second_global1.dta saved
 
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-impact_cit~t |    104,273    .6336793    1.529235   .0003393   98.81358
+     +-----------------------------------------------------------------------+
+  1. |                                                inst |         country |
+     |                           Wellcome Sanger Institute |  United Kingdom |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               2.661379                                |
+     +-----------------------------------------------------------------------+
 
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-     wt_prod |    104,273     .064903    .1892642   4.55e-08   12.59074
-(104,273 real changes made)
-file ../output/figures/dist_us_state.pdf saved as PDF format
-file ../output/figures/wt_dist_us_state.pdf saved as PDF format
-(file ../temp/rankings_us_state_year_firstlast_cns.dta not found)
-file ../temp/rankings_us_state_year_firstlast_cns.dta saved
+     +-----------------------------------------------------------------------+
+  2. |                                                inst |         country |
+     |                                University of Trento |           Italy |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                                2.24254                                |
+     +-----------------------------------------------------------------------+
 
-     +---------------------+
-     | us_state    wt_prod |
-     |---------------------|
-  1. |       CA   1.293878 |
-  2. |       MA    1.19835 |
-  3. |       NY   .8214766 |
-  4. |       MD   .4146847 |
-  5. |       TX   .3125261 |
-     |---------------------|
-  6. |       PA   .2131349 |
-  7. |       CT    .167787 |
-  8. |       WA   .1674069 |
-  9. |       IL   .1640859 |
- 10. |       NC   .1478371 |
-     |---------------------|
- 11. |       MO   .1447196 |
- 12. |       NJ    .110997 |
- 13. |       MI   .0993556 |
- 14. |       TN   .0798056 |
- 15. |       DC   .0685846 |
-     |---------------------|
- 16. |       GA   .0646008 |
- 17. |       OH   .0637108 |
- 18. |       VA   .0610832 |
- 19. |       WI   .0591371 |
- 20. |       CO   .0533305 |
-     +---------------------+
+     +-----------------------------------------------------------------------+
+  3. |                                                inst |         country |
+     |      Royal Netherlands Academy of Arts and Sciences |     Netherlands |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               2.239371                                |
+     +-----------------------------------------------------------------------+
 
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-   num_athrs |        240     290.575    974.8477          1       8221
+     +-----------------------------------------------------------------------+
+  4. |                                                inst |         country |
+     |                             Academic Medical Center |     Netherlands |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               2.210096                                |
+     +-----------------------------------------------------------------------+
 
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-impact_cit~t |    104,273    .6336793    1.529235   .0003393   98.81358
+     +-----------------------------------------------------------------------+
+  5. |                                                inst |         country |
+     |                    The Netherlands Cancer Institute | The Netherlands |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               1.962319                                |
+     +-----------------------------------------------------------------------+
 
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-     wt_prod |    104,273     .039514    .1308589   1.13e-08    9.96524
-(104,273 real changes made)
-file ../output/figures/dist_msa_comb.pdf saved as PDF format
-file ../output/figures/wt_dist_msa_comb.pdf saved as PDF format
-(file ../temp/rankings_msa_comb_year_firstlast_cns.dta not found)
-file ../temp/rankings_msa_comb_year_firstlast_cns.dta saved
+     +-----------------------------------------------------------------------+
+  6. |                                                inst |         country |
+     |                        Austrian Academy of Sciences |         Austria |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               1.630415                                |
+     +-----------------------------------------------------------------------+
 
-     +---------------------------------------------------------+
-     |                                     msa_comb    wt_prod |
-     |---------------------------------------------------------|
-  1. |               Boston-Cambridge-Newton, MA-NH   1.837434 |
-  2. |        New York-Newark-Jersey City, NY-NJ-PA   1.161702 |
-  3. |                                 Bay Area, CA   1.112158 |
-  4. | Washington-Arlington-Alexandria, DC-VA-MD-WV   .5937349 |
-  5. |                       San Diego-Carlsbad, CA   .5368492 |
-     |---------------------------------------------------------|
-  6. |           Los Angeles-Long Beach-Anaheim, CA   .3676136 |
-  7. |                  Seattle-Tacoma-Bellevue, WA   .2669906 |
-  8. |                        New Haven-Milford, CT   .2472411 |
-  9. |  Philadelphia-Camden-Wilmington, PA-NJ-DE-MD   .2416588 |
- 10. |                Baltimore-Columbia-Towson, MD   .2409175 |
-     |---------------------------------------------------------|
- 11. |                   Research Triangle Park, NC   .2370694 |
- 12. |           Chicago-Naperville-Elgin, IL-IN-WI   .2230061 |
- 13. |              Dallas-Fort Worth-Arlington, TX   .2119092 |
- 14. |                             St. Louis, MO-IL   .2098126 |
- 15. |         Houston-The Woodlands-Sugar Land, TX   .2046895 |
-     |---------------------------------------------------------|
- 16. |                                   Ithaca, NY   .1570085 |
- 17. |                                Ann Arbor, MI   .1172108 |
- 18. |                                  Trenton, NJ   .1122012 |
- 19. |                                  Madison, WI   .0885919 |
- 20. |                               Pittsburgh, PA   .0776368 |
-     +---------------------------------------------------------+
+     +-----------------------------------------------------------------------+
+  7. |                                                inst |         country |
+     |                       Weizmann Institute of Science |          Israel |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               1.630299                                |
+     +-----------------------------------------------------------------------+
 
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-   num_athrs |      2,014    35.52781    187.9014          1       3894
+     +-----------------------------------------------------------------------+
+  8. |                                                inst |         country |
+     |                     Princess Margaret Cancer Centre |          Canada |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               1.597305                                |
+     +-----------------------------------------------------------------------+
 
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-impact_cit~t |    104,273    .6336793    1.529235   .0003393   98.81358
+     +-----------------------------------------------------------------------+
+  9. |                                                inst |         country |
+     |                        Chongqing Medical University |           China |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               1.567359                                |
+     +-----------------------------------------------------------------------+
 
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-     wt_prod |    104,273    .0109741    .0345476   6.05e-09   1.777951
-(104,273 real changes made)
-file ../output/figures/dist_inst.pdf saved as PDF format
-file ../output/figures/wt_dist_inst.pdf saved as PDF format
-(file ../temp/rankings_inst_year_firstlast_cns.dta not found)
-file ../temp/rankings_inst_year_firstlast_cns.dta saved
+     +-----------------------------------------------------------------------+
+ 10. |                                                inst |         country |
+     |      Barcelona Institute for Science and Technology |           Spain |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               1.556999                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 11. |                                                inst |         country |
+     |                     Technical University of Denmark |         Denmark |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               1.503128                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 12. |                                                inst |         country |
+     |                                  Cancer Research UK |  United Kingdom |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               1.489222                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 13. |                                                inst |         country |
+     |            École Polytechnique Fédérale de Lausanne |     Switzerland |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               1.355307                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 14. |                                                inst |         country |
+     |                   KTH Royal Institute of Technology |          Sweden |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               1.320499                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 15. |                                                inst |         country |
+     |                              Novartis (Switzerland) |     Switzerland |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               1.290979                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 16. |                                                inst |         country |
+     |                        Friedrich Miescher Institute |     Switzerland |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               1.290002                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 17. |                                                inst |         country |
+     |                             University of Hong Kong |       Hong Kong |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               1.264359                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 18. |                                                inst |         country |
+     |                                    Institut Pasteur |          France |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               1.188008                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 19. |                                                inst |         country |
+     |                         Biomedical Research Council |       Singapore |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               1.165197                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 20. |                                                inst |         country |
+     |                               University of Iceland |         Iceland |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               1.158198                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 21. |                                                inst |         country |
+     |                             University of Cambridge |  United Kingdom |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               1.127838                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 22. |                                                inst |         country |
+     |                            Medical Research Council |  United Kingdom |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               1.086626                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 23. |                                                inst |         country |
+     |                                University of Oxford |  United Kingdom |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               1.048399                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 24. |                                                inst |         country |
+     |                                 Roche (Switzerland) |     Switzerland |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               1.045729                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 25. |                                                inst |         country |
+     |                  University Medical Center Freiburg |         Germany |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               1.016132                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 26. |                                                inst |         country |
+     |                         The Francis Crick Institute |  United Kingdom |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               1.002626                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 27. |                                                inst |         country |
+     |                            University of Queensland |       Australia |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               .9688677                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 28. |                                                inst |         country |
+     |                                 Tsinghua University |           China |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               .9472434                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 29. |                                                inst |         country |
+     |                        Institute of Cancer Research |  United Kingdom |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                                .936132                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 30. |                                                inst |         country |
+     |                                 Leibniz Association |         Germany |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               .8809093                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 31. |                                                inst |         country |
+     |                                         UNSW Sydney |       Australia |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               .8764669                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 32. |                                                inst |         country |
+     |                                  Max Planck Society |         Germany |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               .8664088                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 33. |                                                inst |         country |
+     |                                   Peking University |           China |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               .8429138                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 34. |                                                inst |         country |
+     |    Helmholtz Association of German Research Centres |         Germany |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               .8417945                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 35. |                                                inst |         country |
+     |                          Hospital for Sick Children |          Canada |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               .8213044                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 36. |                                                inst |         country |
+     |                                Stockholm University |          Sweden |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               .8134335                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 37. |                                                inst |         country |
+     |                               Karolinska Institutet |          Sweden |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               .7762695                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 38. |                                                inst |         country |
+     |                               King's College London |  United Kingdom |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               .7714013                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 39. |                                                inst |         country |
+     |                           University Health Network |          Canada |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               .7638939                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 40. |                                                inst |         country |
+     |                                      Institut Curie |          France |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               .7606824                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 41. |                                                inst |         country |
+     |           Technion – Israel Institute of Technology |          Israel |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               .7560696                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 42. |                                                inst |         country |
+     |                                          ETH Zurich |     Switzerland |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               .7472211                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 43. |                                                inst |         country |
+     |           QIMR Berghofer Medical Research Institute |       Australia |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               .7058655                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 44. |                                                inst |         country |
+     | Walter and Eliza Hall Institute of Medical Research |       Australia |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               .6921746                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 45. |                                                inst |         country |
+     |                                     Keio University |           Japan |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               .6755817                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 46. |                                                inst |         country |
+     |                Garvan Institute of Medical Research |       Australia |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                                .671842                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 47. |                                                inst |         country |
+     |                         Chinese Academy of Sciences |           China |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               .6690473                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 48. |                                                inst |         country |
+     |  Korea Advanced Institute of Science and Technology |     South Korea |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               .6666693                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 49. |                                                inst |         country |
+     |                                               RIKEN |           Japan |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               .6565122                                |
+     +-----------------------------------------------------------------------+
+
+     +-----------------------------------------------------------------------+
+ 50. |                                                inst |         country |
+     |                                University of Dundee |  United Kingdom |
+     |-----------------------------------------------------------------------|
+     |                               impact~t                                |
+     |                               .6562854                                |
+     +-----------------------------------------------------------------------+
+
+     +------------------------+
+     |     inst_id   impact~t |
+     |------------------------|
+  1. | I2802476451   2.661379 |
+  2. |  I193223587    2.24254 |
+  3. | I1322597698   2.239371 |
+  4. | I2802928900   2.210096 |
+  5. | I2898336195   1.962319 |
+     |------------------------|
+  6. |  I138211613   1.630415 |
+  7. |   I53964585   1.630299 |
+  8. | I2802654988   1.597305 |
+  9. |   I87780372   1.567359 |
+ 10. | I4210132884   1.556999 |
+     |------------------------|
+ 11. |   I96673099   1.503128 |
+ 12. | I2801316944   1.489222 |
+ 13. |    I5124864   1.355307 |
+ 14. |   I86987016   1.320499 |
+ 15. | I1283582996   1.290979 |
+     |------------------------|
+ 16. |  I860889466   1.290002 |
+ 17. |  I889458895   1.264359 |
+ 18. |  I157536573   1.188008 |
+ 19. | I2801752549   1.165197 |
+ 20. |  I165368041   1.158198 |
+     |------------------------|
+ 21. |     I241749   1.127838 |
+ 22. |   I90344618   1.086626 |
+ 23. |   I40120149   1.048399 |
+ 24. |  I118019719   1.045729 |
+ 25. | I2801240073   1.016132 |
+     |------------------------|
+ 26. | I2801081054   1.002626 |
+ 27. |  I165143802   .9688677 |
+ 28. |   I99065089   .9472434 |
+ 29. |  I142947616    .936132 |
+ 30. |  I315704651   .8809093 |
+     |------------------------|
+ 31. |   I31746571   .8764669 |
+ 32. |  I149899117   .8664088 |
+ 33. |   I20231570   .8429138 |
+ 34. | I1305996414   .8417945 |
+ 35. | I2801317318   .8213044 |
+     |------------------------|
+ 36. |  I161593684   .8134335 |
+ 37. |   I28166907   .7762695 |
+ 38. |  I183935753   .7714013 |
+ 39. | I1325899441   .7638939 |
+ 40. |      I80043   .7606824 |
+     |------------------------|
+ 41. |  I174306211   .7560696 |
+ 42. |   I35440088   .7472211 |
+ 43. |  I217937681   .7058655 |
+ 44. |  I196021976   .6921746 |
+ 45. |  I203951103   .6755817 |
+     |------------------------|
+ 46. |  I136750679    .671842 |
+ 47. |   I19820366   .6690473 |
+ 48. |  I157485424   .6666693 |
+ 49. | I4210110652   .6565122 |
+ 50. |  I177639307   .6562854 |
+     +------------------------+
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+variable stateshort was str2 now str13
+(13,156 real changes made)
+(1,108 real changes made)
+(1,108 real changes made)
+(1,108 real changes made)
+(1,103,750 observations deleted)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                           562,533  
+    -----------------------------------------
+(407,029 observations deleted)
+(0 observations deleted)
+(29,021 observations deleted)
+(2,724 observations deleted)
+file ../output/figures/dist_inst_id_global0.pdf saved as PDF format
+(file ../temp/rankings_inst_id_year_second_global0.dta not found)
+file ../temp/rankings_inst_id_year_second_global0.dta saved
 
      +----------------------------------------------------------------+
-     |                                                inst    wt_prod |
+     |                                                inst   impact~t |
      |----------------------------------------------------------------|
-  1. |                                  Harvard University   2.761426 |
-  2. |               Massachusetts Institute of Technology   1.695999 |
-  3. |                                 Stanford University   1.573858 |
-  4. |                       National Institutes of Health   1.299699 |
-  5. |             University of California, San Francisco   1.149298 |
+  1. |                        Dana-Farber Cancer Institute   2.814958 |
+  2. |                                     Allen Institute   2.395332 |
+  3. |               Massachusetts Institute of Technology   2.328213 |
+  4. |              Memorial Sloan Kettering Cancer Center   2.235762 |
+  5. |                                 Stanford University   1.860231 |
      |----------------------------------------------------------------|
-  6. |                                Mass General Brigham   .8593979 |
-  7. |                                     Yale University   .8527915 |
-  8. |                                 Columbia University   .8193974 |
-  9. |                 University of California, San Diego   .7543212 |
- 10. |                            Johns Hopkins University   .7496422 |
+  6. |                                Gladstone Institutes   1.769556 |
+  7. |               Salk Institute for Biological Studies   1.730728 |
+  8. |                            Novartis (United States)   1.722303 |
+  9. |             Icahn School of Medicine at Mount Sinai   1.692121 |
+ 10. |                                  Harvard University   1.644885 |
      |----------------------------------------------------------------|
- 11. |                  University of California, Berkeley   .7099553 |
- 12. | The University of Texas Southwestern Medical Center   .6896709 |
- 13. |                              Rockefeller University   .6819886 |
- 14. |                  Washington University in St. Louis     .67785 |
- 15. |                            University of Washington   .6206875 |
+ 11. |                                Mass General Brigham   1.520665 |
+ 12. |   The University of Texas MD Anderson Cancer Center   1.492456 |
+ 13. |                            Fred Hutch Cancer Center   1.423639 |
+ 14. |                                Princeton University   1.421792 |
+ 15. |                  California Institute of Technology   1.421357 |
      |----------------------------------------------------------------|
- 16. |                          University of Pennsylvania   .6015812 |
- 17. |                                  Cornell University   .5508243 |
- 18. |              Memorial Sloan Kettering Cancer Center   .4812239 |
- 19. |                        Dana-Farber Cancer Institute   .4731218 |
- 20. |                  California Institute of Technology   .4699325 |
+ 16. |                       Cold Spring Harbor Laboratory   1.418512 |
+ 17. | The University of Texas Southwestern Medical Center   1.348725 |
+ 18. |                              Rockefeller University    1.34361 |
+ 19. |                  University of California, Berkeley   1.325906 |
+ 20. |             University of California, San Francisco   1.307578 |
      |----------------------------------------------------------------|
- 21. |               University of California, Los Angeles   .4658436 |
- 22. |                                 New York University   .4296739 |
- 23. |                          Scripps Research Institute   .4140409 |
- 24. |                    University of Michigan–Ann Arbor   .4048038 |
- 25. |                               University of Chicago   .3876212 |
+ 21. |                             Janelia Research Campus   1.261062 |
+ 22. |                                  Jackson Laboratory   1.200735 |
+ 23. |                          Boston Children's Hospital   1.151549 |
+ 24. |                                 Columbia University   1.147652 |
+ 25. |                City Of Hope National Medical Center   1.131401 |
      |----------------------------------------------------------------|
- 26. |                                Princeton University   .3838009 |
- 27. |               Salk Institute for Biological Studies   .3665693 |
- 28. |                                     Duke University    .365001 |
- 29. |                          Baylor College of Medicine   .3500151 |
- 30. |         University of North Carolina at Chapel Hill   .3422248 |
+ 26. |                                  NYU Langone Health   1.110722 |
+ 27. |               St. Jude Children's Research Hospital   1.082036 |
+ 28. |                          University of Pennsylvania   1.063464 |
+ 29. |                  Washington University in St. Louis   1.056655 |
+ 30. |                                     Yale University   1.017131 |
      |----------------------------------------------------------------|
- 31. |                       Cold Spring Harbor Laboratory   .3211524 |
- 32. |                     University of Wisconsin–Madison   .3065443 |
- 33. |   The University of Texas MD Anderson Cancer Center   .2659599 |
- 34. |                             Northwestern University   .2635352 |
- 35. |     University of Massachusetts Chan Medical School   .2513261 |
+ 31. |                 University of California, San Diego   1.004124 |
+ 32. |     University of Massachusetts Chan Medical School    .973629 |
+ 33. |                         Cedars-Sinai Medical Center   .9504969 |
+ 34. |                               University of Chicago   .9430788 |
+ 35. |                          Scripps Research Institute   .9133819 |
      |----------------------------------------------------------------|
- 36. |             Icahn School of Medicine at Mount Sinai   .2474965 |
- 37. |                             University of Minnesota   .2262993 |
- 38. |                              New York Genome Center   .2257934 |
- 39. |                          Boston Children's Hospital   .2015629 |
- 40. |               St. Jude Children's Research Hospital   .1886929 |
+ 36. |                            University of Washington   .8543322 |
+ 37. |                                  Cornell University    .851694 |
+ 38. |                                 MSD (United States)    .849863 |
+ 39. |                Beth Israel Deaconess Medical Center   .8402659 |
+ 40. |                   The University of Texas at Austin   .8099599 |
      |----------------------------------------------------------------|
- 41. |                                  University of Utah   .1835973 |
- 42. |                               Vanderbilt University   .1753889 |
- 43. |                   The University of Texas at Austin   .1642602 |
- 44. |                                    Emory University   .1604546 |
- 45. |                            Fred Hutch Cancer Center   .1602194 |
+ 41. |                            Johns Hopkins University    .789871 |
+ 42. |                          Carnegie Mellon University   .7615988 |
+ 43. | The University of Texas Medical Branch at Galveston   .7597337 |
+ 44. |                University of California, Santa Cruz   .7342257 |
+ 45. |                   University of Southern California    .729506 |
      |----------------------------------------------------------------|
- 46. |                      University of Colorado Boulder   .1563387 |
- 47. |                            University of Pittsburgh   .1539646 |
- 48. |                 Albert Einstein College of Medicine     .14911 |
- 49. |             University of Illinois Urbana-Champaign   .1489267 |
- 50. |                     University of California, Davis   .1481574 |
+ 46. |                          Baylor College of Medicine   .7254972 |
+ 47. |                       National Institutes of Health   .6858986 |
+ 48. |               Lawrence Berkeley National Laboratory   .6688438 |
+ 49. |                 Albert Einstein College of Medicine   .6619707 |
+ 50. |               University of California, Los Angeles   .6528441 |
      +----------------------------------------------------------------+
-  (importing .shp file)
-  (importing .dbf file)
-  (creating _ID spatial-unit id)
-  (creating _CX coordinate)
-  (creating _CY coordinate)
 
-  file usa_state_shp.dta created
-  file usa_state.dta     created
+     +------------------------+
+     |     inst_id   impact~t |
+     |------------------------|
+  1. | I4210117453   2.814958 |
+  2. | I4210140341   2.395332 |
+  3. |   I63966007   2.328213 |
+  4. | I1334819555   2.235762 |
+  5. |   I97018004   1.860231 |
+     |------------------------|
+  6. | I1321430492   1.769556 |
+  7. | I1307098950   1.730728 |
+  8. | I4210117619   1.722303 |
+  9. |   I98704320   1.692121 |
+ 10. |  I136199984   1.644885 |
+     |------------------------|
+ 11. | I1283280774   1.520665 |
+ 12. | I1343551460   1.492456 |
+ 13. | I4210089486   1.423639 |
+ 14. |   I20089843   1.421792 |
+ 15. |  I122411786   1.421357 |
+     |------------------------|
+ 16. | I2750212522   1.418512 |
+ 17. |  I867280407   1.348725 |
+ 18. |   I83399316    1.34361 |
+ 19. |   I95457486   1.325906 |
+ 20. |  I180670191   1.307578 |
+     |------------------------|
+ 21. |  I195573530   1.261062 |
+ 22. | I4210115256   1.200735 |
+ 23. | I1288882113   1.151549 |
+ 24. |   I78577930   1.147652 |
+ 25. | I1301076528   1.131401 |
+     |------------------------|
+ 26. | I4210086933   1.110722 |
+ 27. | I1313298211   1.082036 |
+ 28. |   I79576946   1.063464 |
+ 29. |  I204465549   1.056655 |
+ 30. |   I32971472   1.017131 |
+     |------------------------|
+ 31. |   I36258959   1.004124 |
+ 32. |  I166722992    .973629 |
+ 33. | I1282927834   .9504969 |
+ 34. |   I40347166   .9430788 |
+ 35. |  I123431417   .9133819 |
+     |------------------------|
+ 36. |  I201448701   .8543322 |
+ 37. |  I205783295    .851694 |
+ 38. | I1285764155    .849863 |
+ 39. | I1316535847   .8402659 |
+ 40. |   I86519309   .8099599 |
+     |------------------------|
+ 41. |  I145311948    .789871 |
+ 42. |   I74973139   .7615988 |
+ 43. |   I55302922   .7597337 |
+ 44. |  I185103710   .7342257 |
+ 45. |    I1174212    .729506 |
+     |------------------------|
+ 46. |  I181547552   .7254972 |
+ 47. | I1299303238   .6858986 |
+ 48. |  I148283060   .6688438 |
+ 49. |  I129975664   .6619707 |
+ 50. |  I161318765   .6528441 |
+     +------------------------+
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+variable stateshort was str2 now str13
+(13,156 real changes made)
+(1,108 real changes made)
+(1,108 real changes made)
+(1,108 real changes made)
+(1,103,750 observations deleted)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                           562,533  
+    -----------------------------------------
+(407,029 observations deleted)
+(6,872 observations deleted)
+(25,926 observations deleted)
+(1,956 observations deleted)
+file ../output/figures/dist_msa_comb_global0.pdf saved as PDF format
+(file ../temp/rankings_msa_comb_year_second_global0.dta not found)
+file ../temp/rankings_msa_comb_year_second_global0.dta saved
 
     Result                      Number of obs
     -----------------------------------------
     Not matched                             0
-    Matched                           296,043  (_merge==3)
+    Matched                                94  
     -----------------------------------------
-STATEFP: all characters numeric; replaced as byte
-(9,030 observations deleted)
-(344 observations deleted)
-(116,302 real changes made)
-(116,302 real changes made)
-(310 observations deleted)
-(2,373 real changes made)
-(2,373 real changes made)
-(166,263 real changes made)
-(166,263 real changes made)
-file usa_state_shp_clean.dta saved
-  (importing .shp file)
-  (importing .dbf file)
-  (creating _ID spatial-unit id)
-  (creating _CX coordinate)
-  (creating _CY coordinate)
 
-  file usa_msa_shp.dta created
-  file usa_msa.dta     created
+     +-------------------------------------------------------------------+
+     |                                    msa_comb   impact~t       perc |
+     |-------------------------------------------------------------------|
+  1. |              Boston-Cambridge-Newton, MA-NH   1.583224   9.791386 |
+  2. |                                Bay Area, CA   1.557035   7.665102 |
+  3. |                                 Trenton, NJ   1.421792   .5353739 |
+  4. |             Dallas-Fort Worth-Arlington, TX   1.348725   .8597634 |
+  5. |       New York-Newark-Jersey City, NY-NJ-PA   1.192793   6.668206 |
+     |-------------------------------------------------------------------|
+  6. |                      San Diego-Carlsbad, CA   1.046645   2.250132 |
+  7. |                 Seattle-Tacoma-Bellevue, WA   1.019494   1.678206 |
+  8. |                       New Haven-Milford, CT   1.017131   1.197843 |
+  9. |                            St. Louis, MO-IL   .9744368   1.391135 |
+ 10. |                            Worcester, MA-CT    .973629   .2810173 |
+     |-------------------------------------------------------------------|
+ 11. |                                  Ithaca, NY    .851694   .7813926 |
+ 12. |        Houston-The Woodlands-Sugar Land, TX   .8248155   1.433177 |
+ 13. |                       Austin-Round Rock, TX   .8099599   .2982781 |
+ 14. |          Los Angeles-Long Beach-Anaheim, CA   .7604583   1.854713 |
+ 15. |                           Memphis, TN-MS-AR   .7363106   .3379755 |
+     |-------------------------------------------------------------------|
+ 16. |                  Santa Cruz-Watsonville, CA   .7342257   .1493704 |
+ 17. | Philadelphia-Camden-Wilmington, PA-NJ-DE-MD   .7161283   1.338871 |
+ 18. |               Baltimore-Columbia-Towson, MD   .6746804   1.294139 |
+ 19. |          Chicago-Naperville-Elgin, IL-IN-WI   .5763855   .9750995 |
+ 20. |                               Rochester, MN   .5760898   .0912208 |
+     +-------------------------------------------------------------------+
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+variable stateshort was str2 now str13
+(13,156 real changes made)
+(1,108 real changes made)
+(1,108 real changes made)
+(1,108 real changes made)
+(1,103,750 observations deleted)
 
     Result                      Number of obs
     -----------------------------------------
     Not matched                             0
-    Matched                           408,279  
+    Matched                           562,533  
     -----------------------------------------
-CBSAFP: all characters numeric; replaced as long
-(5,831 observations deleted)
-(0 observations deleted)
-(7,520 real changes made)
-(7,520 real changes made)
-(310 observations deleted)
-(2,373 real changes made)
-(2,373 real changes made)
-file usa_msa_shp_clean.dta saved
-(variable msatitle was str46, now str50 to accommodate using data's values)
-(variable city was str35, now str42 to accommodate using data's values)
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                         4,450
-        from master                     4,450  
-        from using                          0  
-
-    Matched                           388,954  
-    -----------------------------------------
-(36,785 real changes made)
-(0 real changes made)
-(34 real changes made)
+(407,029 observations deleted)
+(29,021 observations deleted)
+(2,724 observations deleted)
+(122,904 real changes made, 122,904 to missing)
+(122,904 real changes made, 122,904 to missing)
+(123,664 real changes made, 123,664 to missing)
+(123,664 missing values generated)
+(123664 real changes made)
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-   num_athrs |        309    759.0065    2285.406          1      20232
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-impact_cit~t |    393,404    .7852206    4.395436   .0000595   593.0812
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-     wt_prod |    393,404    .0349821    .2690789   3.11e-09   48.29516
-(393,404 real changes made)
-(file ../temp/map_samp_all_year_firstlast.dta not found)
-file ../temp/map_samp_all_year_firstlast.dta saved
-
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                           636
-        from master                       636  
-        from using                          0  
-
-    Matched                               309  
-    -----------------------------------------
-file ../output/figures/wt_prod_map_all_year_firstlast.pdf saved as PDF format
-ALL: impact_cite_affl_wt
-(0 observations deleted)
-(0 real changes made)
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-   num_athrs |         51    11092.67    16784.06         28      84085
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-impact_cit~t |  1,038,904    .2877565    1.395493   .0000295   236.5619
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-     wt_prod |  1,038,904    .0235953    .1374191   1.38e-08   33.11731
-(1,038,904 real changes made)
-file ../output/figures/dist_us_state.pdf saved as PDF format
-file ../output/figures/wt_dist_us_state.pdf saved as PDF format
-(file ../temp/rankings_us_state_year.dta not found)
-file ../temp/rankings_us_state_year.dta saved
-
-     +---------------------+
-     | us_state    wt_prod |
-     |---------------------|
-  1. |       CA   .7308447 |
-  2. |       MA   .6383689 |
-  3. |       NY   .4414334 |
-  4. |       MD   .2414342 |
-  5. |       TX   .1723441 |
-     |---------------------|
-  6. |       PA   .1340663 |
-  7. |       IL   .0945523 |
-  8. |       WA   .0939923 |
-  9. |       NC   .0826712 |
- 10. |       CT   .0802378 |
-     |---------------------|
- 11. |       MO   .0738182 |
- 12. |       MI   .0645716 |
- 13. |       NJ   .0619137 |
- 14. |       OH   .0471115 |
- 15. |       TN   .0417757 |
-     |---------------------|
- 16. |       GA   .0406954 |
- 17. |       VA   .0401682 |
- 18. |       MN   .0394178 |
- 19. |       WI   .0355886 |
- 20. |       FL   .0350402 |
-     +---------------------+
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-   num_athrs |        337    1700.843    5648.677          1      51647
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-impact_cit~t |  1,038,904    .2877565    1.395493   .0000295   236.5619
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-     wt_prod |  1,038,904    .0138949    .0863282   3.64e-10     19.994
-(1,038,904 real changes made)
-file ../output/figures/dist_msa_comb.pdf saved as PDF format
-file ../output/figures/wt_dist_msa_comb.pdf saved as PDF format
-(file ../temp/rankings_msa_comb_year.dta not found)
-file ../temp/rankings_msa_comb_year.dta saved
-
-     +---------------------------------------------------------+
-     |                                     msa_comb    wt_prod |
-     |---------------------------------------------------------|
-  1. |               Boston-Cambridge-Newton, MA-NH   1.025209 |
-  2. |                                 Bay Area, CA   .6898536 |
-  3. |        New York-Newark-Jersey City, NY-NJ-PA   .6598802 |
-  4. | Washington-Arlington-Alexandria, DC-VA-MD-WV    .330381 |
-  5. |                       San Diego-Carlsbad, CA   .2728746 |
-     |---------------------------------------------------------|
-  6. |           Los Angeles-Long Beach-Anaheim, CA   .2230408 |
-  7. |                Baltimore-Columbia-Towson, MD   .1601442 |
-  8. |                  Seattle-Tacoma-Bellevue, WA   .1535076 |
-  9. |  Philadelphia-Camden-Wilmington, PA-NJ-DE-MD   .1530683 |
- 10. |         Houston-The Woodlands-Sugar Land, TX   .1413434 |
-     |---------------------------------------------------------|
- 11. |           Chicago-Naperville-Elgin, IL-IN-WI   .1347795 |
- 12. |                   Research Triangle Park, NC    .132043 |
- 13. |                        New Haven-Milford, CT   .1185881 |
- 14. |                             St. Louis, MO-IL   .1075939 |
- 15. |              Dallas-Fort Worth-Arlington, TX    .094788 |
-     |---------------------------------------------------------|
- 16. |                                   Ithaca, NY   .0807896 |
- 17. |                                Ann Arbor, MI   .0749639 |
- 18. |                               Pittsburgh, PA    .057462 |
- 19. |                                  Trenton, NJ   .0561907 |
- 20. |            Atlanta-Sandy Springs-Roswell, GA   .0531489 |
-     +---------------------------------------------------------+
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-   num_athrs |      6,857    87.14394     651.022          1      24354
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-impact_cit~t |  1,038,904    .2877565    1.395493   .0000295   236.5619
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-     wt_prod |  1,038,904    .0032013    .0185927   1.02e-10   4.370549
-(1,038,904 real changes made)
-file ../output/figures/dist_inst.pdf saved as PDF format
-file ../output/figures/wt_dist_inst.pdf saved as PDF format
-(file ../temp/rankings_inst_year.dta not found)
-file ../temp/rankings_inst_year.dta saved
+   num_athrs |        178    525.9494    519.2625        106       3040
+(138 observations deleted)
+(12 observations deleted)
 
      +----------------------------------------------------------------+
-     |                                                inst    wt_prod |
+  1. |                                          msa_comb              |
+     |                    Boston-Cambridge-Newton, MA-NH              |
      |----------------------------------------------------------------|
-  1. |                                  Harvard University   1.630649 |
-  2. |                                 Stanford University   1.153736 |
-  3. |               Massachusetts Institute of Technology   1.016214 |
-  4. |                       National Institutes of Health   .8362361 |
-  5. |             University of California, San Francisco   .7231391 |
-     |----------------------------------------------------------------|
-  6. |                                Mass General Brigham   .7142708 |
-  7. |                            Johns Hopkins University   .5847223 |
-  8. |                                 Columbia University   .5354934 |
-  9. |                 University of California, San Diego   .5045251 |
- 10. |                                     Yale University   .4721568 |
-     |----------------------------------------------------------------|
- 11. |                  University of California, Berkeley   .4466017 |
- 12. |                          University of Pennsylvania   .4085925 |
- 13. |                            University of Washington   .3858425 |
- 14. |                  Washington University in St. Louis     .36349 |
- 15. |              Memorial Sloan Kettering Cancer Center   .3527544 |
-     |----------------------------------------------------------------|
- 16. | The University of Texas Southwestern Medical Center   .3479145 |
- 17. |                                  Cornell University   .3346074 |
- 18. |               University of California, Los Angeles   .3332889 |
- 19. |                              Rockefeller University   .3157603 |
- 20. |                    University of Michigan–Ann Arbor   .2971598 |
-     |----------------------------------------------------------------|
- 21. |                        Dana-Farber Cancer Institute   .2916638 |
- 22. |                                 New York University   .2743789 |
- 23. |                  California Institute of Technology   .2587454 |
- 24. |                                     Duke University   .2444723 |
- 25. |                          Baylor College of Medicine   .2362604 |
-     |----------------------------------------------------------------|
- 26. |                               University of Chicago   .2320255 |
- 27. |   The University of Texas MD Anderson Cancer Center   .2259395 |
- 28. |             Icahn School of Medicine at Mount Sinai    .225391 |
- 29. |         University of North Carolina at Chapel Hill    .222325 |
- 30. |                                Princeton University   .2075882 |
-     |----------------------------------------------------------------|
- 31. |                          Scripps Research Institute   .2073925 |
- 32. |               Salk Institute for Biological Studies   .2048071 |
- 33. |                     University of Wisconsin–Madison   .1969184 |
- 34. |                             Northwestern University   .1855463 |
- 35. |                             University of Minnesota   .1782969 |
-     |----------------------------------------------------------------|
- 36. |                            University of Pittsburgh   .1556945 |
- 37. |                              New York Genome Center    .155543 |
- 38. |                                     Broad Institute   .1540135 |
- 39. |                       Cold Spring Harbor Laboratory   .1482776 |
- 40. |                          Boston Children's Hospital   .1403105 |
-     |----------------------------------------------------------------|
- 41. |                                    Emory University   .1348196 |
- 42. |     University of Massachusetts Chan Medical School   .1347719 |
- 43. |                               Vanderbilt University   .1274157 |
- 44. |                   University of Southern California   .1208385 |
- 45. |                                   Boston University   .1203425 |
-     |----------------------------------------------------------------|
- 46. |                Beth Israel Deaconess Medical Center   .1126568 |
- 47. |                 Albert Einstein College of Medicine   .1106526 |
- 48. |                     University of California, Davis   .1087661 |
- 49. |                            Fred Hutch Cancer Center   .1059467 |
- 50. |                                  University of Utah   .1058674 |
+     |                                                inst | impact~t |
+     |                        Dana-Farber Cancer Institute | 2.814958 |
      +----------------------------------------------------------------+
-(0 observations deleted)
-(0 real changes made)
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-   num_athrs |        337    1700.843    5648.677          1      51647
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-impact_cit~t |  1,038,904    .2877565    1.395493   .0000295   236.5619
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-     wt_prod |  1,038,904    .0138949    .0863282   3.64e-10     19.994
-(1,038,904 real changes made)
-(1,038,567 real changes made, 1,038,567 to missing)
-(1,038,567 missing values generated)
-(1038567 real changes made)
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-   num_athrs |      6,857    87.14394     651.022          1      24354
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-impact_cit~t |  1,038,904    .2877565    1.395493   .0000295   236.5619
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-     wt_prod |  1,038,904    .0032013    .0185927   1.02e-10   4.370549
-(1,038,904 real changes made)
-(3,632 observations deleted)
-(3,208 observations deleted)
-
-     +---------------------------------------------------------------------+
-  1. |                                                msa_comb             |
-     |                          Boston-Cambridge-Newton, MA-NH             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                       Harvard University | 1.630649 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
-  2. |                                                msa_comb             |
-     |                          Boston-Cambridge-Newton, MA-NH             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                    Massachusetts Institute of Technology | 1.016214 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
-  3. |                                                msa_comb             |
-     |                          Boston-Cambridge-Newton, MA-NH             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                     Mass General Brigham | .7142708 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
-  4. |                                                msa_comb             |
-     |                          Boston-Cambridge-Newton, MA-NH             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                             Dana-Farber Cancer Institute | .2916638 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
-  5. |                                                msa_comb             |
-     |                          Boston-Cambridge-Newton, MA-NH             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                          Broad Institute | .1540135 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
-  6. |                                                msa_comb             |
-     |                                            Bay Area, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                      Stanford University | 1.153736 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
-  7. |                                                msa_comb             |
-     |                                            Bay Area, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                  University of California, San Francisco | .7231391 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
-  8. |                                                msa_comb             |
-     |                                            Bay Area, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                       University of California, Berkeley | .4466017 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
-  9. |                                                msa_comb             |
-     |                                            Bay Area, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                   Google (United States) | .0669972 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 10. |                                                msa_comb             |
-     |                                            Bay Area, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                    Lawrence Berkeley National Laboratory | .0643764 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 11. |                                                msa_comb             |
-     |                   New York-Newark-Jersey City, NY-NJ-PA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                      Columbia University | .5354934 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 12. |                                                msa_comb             |
-     |                   New York-Newark-Jersey City, NY-NJ-PA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                   Memorial Sloan Kettering Cancer Center | .3527544 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 13. |                                                msa_comb             |
-     |                   New York-Newark-Jersey City, NY-NJ-PA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                   Rockefeller University | .3157603 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 14. |                                                msa_comb             |
-     |                   New York-Newark-Jersey City, NY-NJ-PA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                      New York University | .2743789 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 15. |                                                msa_comb             |
-     |                   New York-Newark-Jersey City, NY-NJ-PA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                  Icahn School of Medicine at Mount Sinai |  .225391 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 16. |                                                msa_comb             |
-     |            Washington-Arlington-Alexandria, DC-VA-MD-WV             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                            National Institutes of Health | .8362361 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 17. |                                                msa_comb             |
-     |            Washington-Arlington-Alexandria, DC-VA-MD-WV             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                     University of Maryland, College Park | .0736189 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 18. |                                                msa_comb             |
-     |            Washington-Arlington-Alexandria, DC-VA-MD-WV             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                    Georgetown University | .0356844 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 19. |                                                msa_comb             |
-     |            Washington-Arlington-Alexandria, DC-VA-MD-WV             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                         Carnegie Institution for Science | .0336191 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 20. |                                                msa_comb             |
-     |            Washington-Arlington-Alexandria, DC-VA-MD-WV             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                       Molecular Oncology (United States) |  .028757 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 21. |                                                msa_comb             |
-     |                                  San Diego-Carlsbad, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                      University of California, San Diego | .5045251 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 22. |                                                msa_comb             |
-     |                                  San Diego-Carlsbad, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                               Scripps Research Institute | .2073925 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 23. |                                                msa_comb             |
-     |                                  San Diego-Carlsbad, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                    Salk Institute for Biological Studies | .2048071 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 24. |                                                msa_comb             |
-     |                                  San Diego-Carlsbad, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |              La Jolla Institute For Allergy & Immunology | .0466624 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 25. |                                                msa_comb             |
-     |                                  San Diego-Carlsbad, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |       Sanford Burnham Prebys Medical Discovery Institute | .0417194 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 26. |                                                msa_comb             |
-     |                      Los Angeles-Long Beach-Anaheim, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                    University of California, Los Angeles | .3332889 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 27. |                                                msa_comb             |
-     |                      Los Angeles-Long Beach-Anaheim, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                       California Institute of Technology | .2587454 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 28. |                                                msa_comb             |
-     |                      Los Angeles-Long Beach-Anaheim, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                        University of Southern California | .1208385 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 29. |                                                msa_comb             |
-     |                      Los Angeles-Long Beach-Anaheim, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                         University of California, Irvine | .0879966 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 30. |                                                msa_comb             |
-     |                      Los Angeles-Long Beach-Anaheim, CA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                              Cedars-Sinai Medical Center | .0370289 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 31. |                                                msa_comb             |
-     |                           Baltimore-Columbia-Towson, MD             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                 Johns Hopkins University | .5847223 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 32. |                                                msa_comb             |
-     |                           Baltimore-Columbia-Towson, MD             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                        University of Maryland, Baltimore | .0482457 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 33. |                                                msa_comb             |
-     |                           Baltimore-Columbia-Towson, MD             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                      Osiris Therapeutics (United States) | .0105409 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 34. |                                                msa_comb             |
-     |                           Baltimore-Columbia-Towson, MD             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                   Lieber Institute for Brain Development | .0046872 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 35. |                                                msa_comb             |
-     |                           Baltimore-Columbia-Towson, MD             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                 Department of Embryology | .0046188 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 36. |                                                msa_comb             |
-     |                             Seattle-Tacoma-Bellevue, WA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                 University of Washington | .3858425 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 37. |                                                msa_comb             |
-     |                             Seattle-Tacoma-Bellevue, WA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                 Fred Hutch Cancer Center | .1059467 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 38. |                                                msa_comb             |
-     |                             Seattle-Tacoma-Bellevue, WA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                            Institute for Systems Biology | .0350916 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 39. |                                                msa_comb             |
-     |                             Seattle-Tacoma-Bellevue, WA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                          Allen Institute | .0210896 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 40. |                                                msa_comb             |
-     |                             Seattle-Tacoma-Bellevue, WA             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                        Allen Institute for Brain Science | .0188218 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 41. |                                                msa_comb             |
-     |             Philadelphia-Camden-Wilmington, PA-NJ-DE-MD             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                               University of Pennsylvania | .4085925 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 42. |                                                msa_comb             |
-     |             Philadelphia-Camden-Wilmington, PA-NJ-DE-MD             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                      Children's Hospital of Philadelphia | .0427015 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 43. |                                                msa_comb             |
-     |             Philadelphia-Camden-Wilmington, PA-NJ-DE-MD             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                     The Wistar Institute |  .028858 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 44. |                                                msa_comb             |
-     |             Philadelphia-Camden-Wilmington, PA-NJ-DE-MD             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                              Thomas Jefferson University | .0286634 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 45. |                                                msa_comb             |
-     |             Philadelphia-Camden-Wilmington, PA-NJ-DE-MD             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                  Fox Chase Cancer Center | .0172957 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 46. |                                                msa_comb             |
-     |                    Houston-The Woodlands-Sugar Land, TX             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                               Baylor College of Medicine | .2362604 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 47. |                                                msa_comb             |
-     |                    Houston-The Woodlands-Sugar Land, TX             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |        The University of Texas MD Anderson Cancer Center | .2259395 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 48. |                                                msa_comb             |
-     |                    Houston-The Woodlands-Sugar Land, TX             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     | The University of Texas Health Science Center at Houston | .0361417 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 49. |                                                msa_comb             |
-     |                    Houston-The Woodlands-Sugar Land, TX             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |      The University of Texas Medical Branch at Galveston | .0353739 |
-     +---------------------------------------------------------------------+
-
-     +---------------------------------------------------------------------+
- 50. |                                                msa_comb             |
-     |                    Houston-The Woodlands-Sugar Land, TX             |
-     |---------------------------------------------------------------------|
-     |                                                     inst |  wt_prod |
-     |                                          Rice University | .0299863 |
-     +---------------------------------------------------------------------+
-CNS: impact_cite_affl_wt
-(0 observations deleted)
-(0 real changes made)
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-   num_athrs |         51    3557.078     6683.77          6      34500
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-impact_cit~t |    282,839    .2269465    .4834717   .0001234   71.23904
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-     wt_prod |    282,839    .0229749    .0597441   4.32e-08   8.569372
-(282,839 real changes made)
-file ../output/figures/dist_us_state.pdf saved as PDF format
-file ../output/figures/wt_dist_us_state.pdf saved as PDF format
-(file ../temp/rankings_us_state_year_cns.dta not found)
-file ../temp/rankings_us_state_year_cns.dta saved
-
-     +---------------------+
-     | us_state    wt_prod |
-     |---------------------|
-  1. |       CA   .4681778 |
-  2. |       MA   .4028566 |
-  3. |       NY   .2865428 |
-  4. |       MD   .1580622 |
-  5. |       TX   .1086124 |
-     |---------------------|
-  6. |       PA   .0819333 |
-  7. |       IL   .0653893 |
-  8. |       WA   .0605024 |
-  9. |       CT   .0592935 |
- 10. |       NC   .0536832 |
-     |---------------------|
- 11. |       MO   .0482806 |
- 12. |       NJ   .0429481 |
- 13. |       MI      .0384 |
- 14. |       TN   .0284576 |
- 15. |       DC   .0258702 |
-     |---------------------|
- 16. |       VA   .0258248 |
- 17. |       OH   .0256559 |
- 18. |       WI     .02522 |
- 19. |       CO   .0250169 |
- 20. |       GA   .0248205 |
-     +---------------------+
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-   num_athrs |        283    647.5548    2411.545          1      22997
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-impact_cit~t |    282,839    .2269465    .4834717   .0001234   71.23904
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-     wt_prod |    282,839    .0141114    .0401085   4.27e-09    4.68358
-(282,839 real changes made)
-file ../output/figures/dist_msa_comb.pdf saved as PDF format
-file ../output/figures/wt_dist_msa_comb.pdf saved as PDF format
-(file ../temp/rankings_msa_comb_year_cns.dta not found)
-file ../temp/rankings_msa_comb_year_cns.dta saved
-
-     +---------------------------------------------------------+
-     |                                     msa_comb    wt_prod |
-     |---------------------------------------------------------|
-  1. |               Boston-Cambridge-Newton, MA-NH   .6130015 |
-  2. |        New York-Newark-Jersey City, NY-NJ-PA   .4051475 |
-  3. |                                 Bay Area, CA   .3993244 |
-  4. | Washington-Arlington-Alexandria, DC-VA-MD-WV   .2284702 |
-  5. |                       San Diego-Carlsbad, CA   .1855804 |
-     |---------------------------------------------------------|
-  6. |           Los Angeles-Long Beach-Anaheim, CA   .1348288 |
-  7. |                  Seattle-Tacoma-Bellevue, WA   .0948941 |
-  8. |  Philadelphia-Camden-Wilmington, PA-NJ-DE-MD   .0905756 |
-  9. |                Baltimore-Columbia-Towson, MD    .088336 |
- 10. |           Chicago-Naperville-Elgin, IL-IN-WI   .0883309 |
-     |---------------------------------------------------------|
- 11. |                        New Haven-Milford, CT   .0855729 |
- 12. |                   Research Triangle Park, NC   .0847197 |
- 13. |         Houston-The Woodlands-Sugar Land, TX   .0725561 |
- 14. |              Dallas-Fort Worth-Arlington, TX   .0685115 |
- 15. |                             St. Louis, MO-IL   .0682561 |
-     |---------------------------------------------------------|
- 16. |                                   Ithaca, NY   .0550908 |
- 17. |                                Ann Arbor, MI   .0427066 |
- 18. |                                  Trenton, NJ   .0394667 |
- 19. |                                  Madison, WI   .0364521 |
- 20. |                               Pittsburgh, PA   .0298578 |
-     +---------------------------------------------------------+
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-   num_athrs |      3,477    54.39287    362.0011          1       9555
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-impact_cit~t |    282,839    .2269465    .4834717   .0001234   71.23904
-
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-     wt_prod |    282,839    .0035919    .0106373   1.70e-09   1.060963
-(282,839 real changes made)
-file ../output/figures/dist_inst.pdf saved as PDF format
-file ../output/figures/wt_dist_inst.pdf saved as PDF format
-(file ../temp/rankings_inst_year_cns.dta not found)
-file ../temp/rankings_inst_year_cns.dta saved
 
      +----------------------------------------------------------------+
-     |                                                inst    wt_prod |
+  2. |                                          msa_comb              |
+     |                    Boston-Cambridge-Newton, MA-NH              |
      |----------------------------------------------------------------|
-  1. |                                  Harvard University   .9714593 |
-  2. |               Massachusetts Institute of Technology   .6020655 |
-  3. |                                 Stanford University   .5885451 |
-  4. |                       National Institutes of Health    .534564 |
-  5. |             University of California, San Francisco   .4341568 |
-     |----------------------------------------------------------------|
-  6. |                                     Yale University   .3186775 |
-  7. |                                 Columbia University   .3058737 |
-  8. |                                Mass General Brigham   .2980483 |
-  9. |                            Johns Hopkins University   .2904034 |
- 10. |                 University of California, San Diego   .2815869 |
-     |----------------------------------------------------------------|
- 11. |                  University of California, Berkeley   .2709627 |
- 12. |                              Rockefeller University   .2470752 |
- 13. |                  Washington University in St. Louis   .2354511 |
- 14. | The University of Texas Southwestern Medical Center   .2351819 |
- 15. |                            University of Washington   .2282005 |
-     |----------------------------------------------------------------|
- 16. |                          University of Pennsylvania   .2249341 |
- 17. |                                  Cornell University    .208772 |
- 18. |               University of California, Los Angeles   .1851021 |
- 19. |              Memorial Sloan Kettering Cancer Center   .1792573 |
- 20. |                  California Institute of Technology   .1740628 |
-     |----------------------------------------------------------------|
- 21. |                    University of Michigan–Ann Arbor   .1587755 |
- 22. |                               University of Chicago   .1569184 |
- 23. |                        Dana-Farber Cancer Institute   .1526823 |
- 24. |                          Scripps Research Institute    .146671 |
- 25. |                                Princeton University   .1427441 |
-     |----------------------------------------------------------------|
- 26. |                                     Duke University   .1382201 |
- 27. |                                 New York University   .1374699 |
- 28. |                          Baylor College of Medicine   .1323652 |
- 29. |         University of North Carolina at Chapel Hill   .1306032 |
- 30. |                     University of Wisconsin–Madison   .1287183 |
-     |----------------------------------------------------------------|
- 31. |               Salk Institute for Biological Studies   .1258347 |
- 32. |                             Northwestern University   .1165037 |
- 33. |                       Cold Spring Harbor Laboratory   .1080237 |
- 34. |     University of Massachusetts Chan Medical School   .0944638 |
- 35. |             Icahn School of Medicine at Mount Sinai   .0939992 |
-     |----------------------------------------------------------------|
- 36. |                             University of Minnesota   .0920977 |
- 37. |   The University of Texas MD Anderson Cancer Center   .0886145 |
- 38. |                     University of California, Davis   .0730349 |
- 39. |                      University of Colorado Boulder   .0729429 |
- 40. |                                    Emory University    .070501 |
-     |----------------------------------------------------------------|
- 41. |                          Boston Children's Hospital   .0704394 |
- 42. |                              New York Genome Center   .0697081 |
- 43. |                               Vanderbilt University    .069174 |
- 44. |                                  University of Utah   .0689746 |
- 45. |                            Fred Hutch Cancer Center   .0686748 |
-     |----------------------------------------------------------------|
- 46. |               St. Jude Children's Research Hospital   .0657776 |
- 47. |                                     Broad Institute   .0648911 |
- 48. |                   The University of Texas at Austin   .0637125 |
- 49. |                            University of Pittsburgh   .0632123 |
- 50. |             University of Illinois Urbana-Champaign   .0608884 |
+     |                                                inst | impact~t |
+     |               Massachusetts Institute of Technology | 2.328213 |
      +----------------------------------------------------------------+
-  (importing .shp file)
-  (importing .dbf file)
-  (creating _ID spatial-unit id)
-  (creating _CX coordinate)
-  (creating _CY coordinate)
 
-  file usa_state_shp.dta created
-  file usa_state.dta     created
+     +----------------------------------------------------------------+
+  3. |                                          msa_comb              |
+     |                    Boston-Cambridge-Newton, MA-NH              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |                                  Harvard University | 1.644885 |
+     +----------------------------------------------------------------+
 
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                             0
-    Matched                           296,043  (_merge==3)
-    -----------------------------------------
-STATEFP: all characters numeric; replaced as byte
-(9,030 observations deleted)
-(344 observations deleted)
-(116,302 real changes made)
-(116,302 real changes made)
-(310 observations deleted)
-(2,373 real changes made)
-(2,373 real changes made)
-(166,263 real changes made)
-(166,263 real changes made)
-file usa_state_shp_clean.dta saved
-  (importing .shp file)
-  (importing .dbf file)
-  (creating _ID spatial-unit id)
-  (creating _CX coordinate)
-  (creating _CY coordinate)
+     +----------------------------------------------------------------+
+  4. |                                          msa_comb              |
+     |                    Boston-Cambridge-Newton, MA-NH              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |                                Mass General Brigham | 1.520665 |
+     +----------------------------------------------------------------+
 
-  file usa_msa_shp.dta created
-  file usa_msa.dta     created
+     +----------------------------------------------------------------+
+  5. |                                          msa_comb              |
+     |                    Boston-Cambridge-Newton, MA-NH              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |                          Boston Children's Hospital | 1.151549 |
+     +----------------------------------------------------------------+
 
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                             0
-    Matched                           408,279  
-    -----------------------------------------
-CBSAFP: all characters numeric; replaced as long
-(5,831 observations deleted)
-(0 observations deleted)
-(7,520 real changes made)
-(7,520 real changes made)
-(310 observations deleted)
-(2,373 real changes made)
-(2,373 real changes made)
-file usa_msa_shp_clean.dta saved
-(variable msatitle was str46, now str50 to accommodate using data's values)
-(variable city was str35, now str42 to accommodate using data's values)
+     +----------------------------------------------------------------+
+  6. |                                          msa_comb              |
+     |                                      Bay Area, CA              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |                                 Stanford University | 1.860231 |
+     +----------------------------------------------------------------+
 
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                        11,022
-        from master                    11,022  
-        from using                          0  
+     +----------------------------------------------------------------+
+  7. |                                          msa_comb              |
+     |                                      Bay Area, CA              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |                                Gladstone Institutes | 1.769556 |
+     +----------------------------------------------------------------+
 
-    Matched                         1,027,882  
-    -----------------------------------------
-(98,164 real changes made)
-(0 real changes made)
-(77 real changes made)
+     +----------------------------------------------------------------+
+  8. |                                          msa_comb              |
+     |                                      Bay Area, CA              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |                  University of California, Berkeley | 1.325906 |
+     +----------------------------------------------------------------+
 
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-   num_athrs |        339    1693.313    5465.317          1      51647
+     +----------------------------------------------------------------+
+  9. |                                          msa_comb              |
+     |                                      Bay Area, CA              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |             University of California, San Francisco | 1.307578 |
+     +----------------------------------------------------------------+
 
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-impact_cit~t |  1,038,904    .2877565    1.395493   .0000295   236.5619
+     +----------------------------------------------------------------+
+ 10. |                                          msa_comb              |
+     |                                      Bay Area, CA              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |               Lawrence Berkeley National Laboratory | .6688438 |
+     +----------------------------------------------------------------+
 
-    Variable |        Obs        Mean    Std. dev.       Min        Max
--------------+---------------------------------------------------------
-     wt_prod |  1,038,904    .0128066    .0809958   3.63e-10   19.96443
-(1,038,904 real changes made)
-(file ../temp/map_samp_all_year.dta not found)
-file ../temp/map_samp_all_year.dta saved
+     +----------------------------------------------------------------+
+ 11. |                                          msa_comb              |
+     |                                       Trenton, NJ              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |                                Princeton University | 1.421792 |
+     +----------------------------------------------------------------+
 
-    Result                      Number of obs
-    -----------------------------------------
-    Not matched                           606
-        from master                       606  
-        from using                          0  
+     +----------------------------------------------------------------+
+ 12. |                                          msa_comb              |
+     |                   Dallas-Fort Worth-Arlington, TX              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     | The University of Texas Southwestern Medical Center | 1.348725 |
+     +----------------------------------------------------------------+
 
-    Matched                               339  
-    -----------------------------------------
-file ../output/figures/wt_prod_map_all_year.pdf saved as PDF format
+     +----------------------------------------------------------------+
+ 13. |                                          msa_comb              |
+     |             New York-Newark-Jersey City, NY-NJ-PA              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |              Memorial Sloan Kettering Cancer Center | 2.235762 |
+     +----------------------------------------------------------------+
+
+     +----------------------------------------------------------------+
+ 14. |                                          msa_comb              |
+     |             New York-Newark-Jersey City, NY-NJ-PA              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |                            Novartis (United States) | 1.722303 |
+     +----------------------------------------------------------------+
+
+     +----------------------------------------------------------------+
+ 15. |                                          msa_comb              |
+     |             New York-Newark-Jersey City, NY-NJ-PA              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |             Icahn School of Medicine at Mount Sinai | 1.692121 |
+     +----------------------------------------------------------------+
+
+     +----------------------------------------------------------------+
+ 16. |                                          msa_comb              |
+     |             New York-Newark-Jersey City, NY-NJ-PA              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |                       Cold Spring Harbor Laboratory | 1.418512 |
+     +----------------------------------------------------------------+
+
+     +----------------------------------------------------------------+
+ 17. |                                          msa_comb              |
+     |             New York-Newark-Jersey City, NY-NJ-PA              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |                              Rockefeller University |  1.34361 |
+     +----------------------------------------------------------------+
+
+     +----------------------------------------------------------------+
+ 18. |                                          msa_comb              |
+     |                            San Diego-Carlsbad, CA              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |               Salk Institute for Biological Studies | 1.730728 |
+     +----------------------------------------------------------------+
+
+     +----------------------------------------------------------------+
+ 19. |                                          msa_comb              |
+     |                            San Diego-Carlsbad, CA              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |                 University of California, San Diego | 1.004124 |
+     +----------------------------------------------------------------+
+
+     +----------------------------------------------------------------+
+ 20. |                                          msa_comb              |
+     |                            San Diego-Carlsbad, CA              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |                          Scripps Research Institute | .9133819 |
+     +----------------------------------------------------------------+
+
+     +----------------------------------------------------------------+
+ 21. |                                          msa_comb              |
+     |                            San Diego-Carlsbad, CA              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |  Sanford Burnham Prebys Medical Discovery Institute | .5101326 |
+     +----------------------------------------------------------------+
+
+     +----------------------------------------------------------------+
+ 22. |                                          msa_comb              |
+     |                       Seattle-Tacoma-Bellevue, WA              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |                                     Allen Institute | 2.395332 |
+     +----------------------------------------------------------------+
+
+     +----------------------------------------------------------------+
+ 23. |                                          msa_comb              |
+     |                       Seattle-Tacoma-Bellevue, WA              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |                            Fred Hutch Cancer Center | 1.423639 |
+     +----------------------------------------------------------------+
+
+     +----------------------------------------------------------------+
+ 24. |                                          msa_comb              |
+     |                       Seattle-Tacoma-Bellevue, WA              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |                            University of Washington | .8543322 |
+     +----------------------------------------------------------------+
+
+     +----------------------------------------------------------------+
+ 25. |                                          msa_comb              |
+     |                             New Haven-Milford, CT              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |                                     Yale University | 1.017131 |
+     +----------------------------------------------------------------+
+
+     +----------------------------------------------------------------+
+ 26. |                                          msa_comb              |
+     |                                  St. Louis, MO-IL              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |                  Washington University in St. Louis | 1.056655 |
+     +----------------------------------------------------------------+
+
+     +----------------------------------------------------------------+
+ 27. |                                          msa_comb              |
+     |                                  St. Louis, MO-IL              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |                              Saint Louis University | .4034702 |
+     +----------------------------------------------------------------+
+
+     +----------------------------------------------------------------+
+ 28. |                                          msa_comb              |
+     |                                  Worcester, MA-CT              |
+     |----------------------------------------------------------------|
+     |                                                inst | impact~t |
+     |     University of Massachusetts Chan Medical School |  .973629 |
+     +----------------------------------------------------------------+
 
 . 
 end of do-file
 
 --------------------------------------------------------------------------------
-Makelog ended: 2024-09-28 12:10:08
+Makelog ended: 2025-09-07 23:03:39
 Working directory: /export/projects4/achandra_basicscience/analysis/science_geo/athr_prod_descriptives/code
 --------------------------------------------------------------------------------

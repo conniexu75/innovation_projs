@@ -1,21 +1,21 @@
 --------------------------------------------------------------------------------
-Makelog started: 2024-01-08 12:55:12
-Working directory: /export/home/dor/cxu/innovation_projs/analysis/science_geo/cns_descriptives/code
+Makelog started: 2025-06-17 16:40:19
+Working directory: /export/projects4/achandra_basicscience/analysis/science_geo/top_producers/code
 --------------------------------------------------------------------------------
 External links successfully created!
 
   ___  ____  ____  ____  ____ ®
- /__    /   ____/   /   ____/      17.0
+ /__    /   ____/   /   ____/      18.0
 ___/   /   /___/   /   /___/       MP—Parallel Edition
 
- Statistics and Data Science       Copyright 1985-2021 StataCorp LLC
+ Statistics and Data Science       Copyright 1985-2023 StataCorp LLC
                                    StataCorp
                                    4905 Lakeway Drive
                                    College Station, Texas 77845 USA
                                    800-STATA-PC        https://www.stata.com
                                    979-696-4600        stata@stata.com
 
-Stata license: Unlimited-user 4-core network, expiring 17 Nov 2024
+Stata license: Unlimited-user 4-core network, expiring 17 Nov 2025
 Serial number: 501809301897
   Licensed to: Harvard Business School
                Research Computing
@@ -26,8 +26,8 @@ Notes:
       3. More than 2 billion observations are allowed; see help obs_advice.
       4. Maximum number of variables is set to 120,000; see help set_maxvar.
 
-. do "/export/home/dor/cxu/innovation_projs/analysis/science_geo/cns_descriptiv
-> es/code/analysis.do" 
+. do "/export/projects4/achandra_basicscience/analysis/science_geo/top_producer
+> s/code/analysis.do" 
 
 . set more off
 
@@ -47,8 +47,8 @@ not available in non-GUI version
 . set seed 8975
 
 . here, set
-/export/home/dor/cxu/innovation_projs/analysis/science_geo/cns_descriptives/cod
-> e/
+/export/projects4/achandra_basicscience/analysis/science_geo/top_producers/code
+> /
 
 . 
 . program main
@@ -60,29 +60,36 @@ not available in non-GUI version
   6.     global msatitle_name "MSAs"
   7.     global msa_comb_name "MSAs"
   8.     global msa_world_name "cities"
-  9.     global msa_c_world_name "cities"
+  9.     global msa_name "cities"
  10.     di "OUTPUT START"
- 11.     foreach athr_type in first_last all {
+ 11.     foreach athr_type in second {
  12.     if "`athr_type'" == "first_last" local fol "fl"
- 13.     if "`athr_type'" == "all" local fol "all"
- 14.         foreach var in impact_cite_affl_wt body_adj_wt {
- 15.             di "CNS: `var'"
- 16.             athr_loc, data(newfund) samp(cns) wt_var(`var') fol(`fol')
- 17.             qui trends, data(newfund) samp(cns) wt_var(`var') fol(`fol')
- 18.             di "ALL: `var'"
- 19.             athr_loc, data(all) samp(jrnls) wt_var(`var') fol(`fol')
- 20.             qui trends, data(all) samp(jrnls) wt_var(`var') fol(`fol')
- 21.         }
- 22.         qui output_tables, data(newfund) samp(cns) fol(`fol')
- 23.         qui output_tables, data(all) samp(jrnls) fol(`fol')
- 24.     }
- 25.     top_mesh_terms, data(all) samp(jrnls) 
- 26. end
+ 13.     if "`athr_type'" == "second" local fol "second"
+ 14.     if "`athr_type'" == "all" local fol "all"
+ 15.         foreach var in impact_cite_affl_wt {
+ 16.             di "ALL: `var'"
+ 17.             athr_loc, data(all) samp(15jrnls) wt_var(`var') fol(`fol') glo
+> bal(0) loc(inst)
+ 18.             athr_loc, data(all) samp(15jrnls) wt_var(`var') fol(`fol') glo
+> bal(1) loc(inst)
+ 19.             athr_loc, data(all) samp(15jrnls) wt_var(`var') fol(`fol') glo
+> bal(2) loc(country)
+ 20.             athr_loc, data(all) samp(15jrnls) wt_var(`var') fol(`fol') glo
+> bal(2) loc(msa_c)
+ 21.             athr_loc, data(all) samp(15jrnls) wt_var(`var') fol(`fol') glo
+> bal(2) loc(inst)
+ 22.             qui trends, data(all) samp(15jrnls) wt_var(`var') fol(`fol')
+ 23.         }
+ 24.         *qui output_tables, data(newfund) samp(cns) fol(`fol')
+.         qui output_tables, data(all) samp(15jrnls) fol(`fol')
+ 25.     }
+ 26.     top_mesh_terms, data(all) samp(15jrnls) 
+ 27. end
 
 . 
 . program athr_loc
-  1.     syntax, data(str) samp(str)  wt_var(str) fol(str)
-  2.     local athr = cond("`fol'" == "fl", "", "_all")
+  1.     syntax, data(str) samp(str)  wt_var(str) fol(str) global(int) loc(str)
+  2.     local athr = cond("`fol'" == "sec", "", "_all")
   3.     local suf = ""
   4.     if "`wt_var'" == "cite_affl_wt" local suf "_wt"
   5.     if "`wt_var'" == "impact_affl_wt" local suf "_if"
@@ -90,137 +97,152 @@ not available in non-GUI version
   7.     if "`wt_var'" == "pat_adj_wt" local suf "_pat"
   8.     if "`wt_var'" == "frnt_adj_wt" local suf "_frnt"
   9.     if "`wt_var'" == "body_adj_wt" local suf "_body"
- 10.     use ../external/`fol'/cleaned_last5yrs_`data'_`samp', clear 
- 11.     replace inst = "Mass General Brigham" if inlist(inst, "Massachusetts G
+ 10.     if "`data'" == "all" {
+ 11.          use ../external/splits/`fol'/cleaned_last5yrs_`samp', clear
+ 12.     }
+ 13.     else if "`data'" != "all" {
+ 14.          use ../external/splits/`fol'/cleaned_last5yrs_`data'_`samp', clea
+> r
+ 15.      }
+ 16.      cap drop msa
+ 17.      rename msa_c_world msa_c
+ 18.     replace inst = "Mass General Brigham" if inlist(inst, "Massachusetts G
 > eneral Hospital" , "Brigham and Women's Hospital")
- 12.     local end 20
- 13.     foreach loc in country msa_c_world inst {
- 14.         if "`loc'" == "inst" & ("`wt_var'" != "pat_adj_wt" & "`wt_var'" !=
->  "body_adj_wt") {
- 15.             local end 50
- 16.         }
- 17.         qui gunique pmid 
- 18.         local articles = r(unique)
- 19.         qui sum `wt_var'
- 20.         local total = round(r(sum))
- 21.         assert `total' == `articles'
- 22.         qui sum `wt_var' if !mi(`loc') 
- 23.         local denom = r(sum) 
- 24.         preserve
- 25.         if inlist("`loc'", "us_state", "area", "msatitle", "msa_comb") {
- 26.             qui keep if country == "United States"
- 27.         }
- 28.         collapse (sum) `wt_var', by(`loc')
- 29.         qui hashsort -`wt_var' 
- 30.         qui gen perc = `wt_var' / `total' * 100
- 31.         li if mi(`loc')
- 32.         qui drop if mi(`loc')
- 33.         qui gen cum_perc = sum(perc) 
- 34.         gen rank = _n 
- 35.         save ../temp/rankings_`loc'`suf'`athr', replace
- 36.         drop rank
- 37.         qui count
- 38.         local rank_end = min(r(N),`end') 
- 39.         li `loc' perc in 1/`rank_end'
- 40.         di "Total articles: `total'"
- 41.         mkmat perc cum_perc in 1/`rank_end', mat(top_`loc'_`samp'`suf'`ath
-> r')
- 42. *        mat top_`loc'_`data'_`samp' = nullmat(top_`loc'_`data'_`samp') , 
+ 19.     local end 20
+ 20.     if "`loc'" == "inst" & ("`wt_var'" != "pat_adj_wt" & "`wt_var'" != "bo
+> dy_adj_wt") {
+ 21.         local end 50
+ 22.     }
+ 23.     qui gunique id 
+ 24.     local articles = r(unique)
+ 25.     qui sum `wt_var'
+ 26.     local total = round(r(sum))
+ 27.     assert `total' == `articles'
+ 28.     qui sum `wt_var' if !mi(`loc') 
+ 29.     local denom = r(sum) 
+ 30.     if inlist("`loc'", "us_state", "area", "msatitle", "msa_comb") {
+ 31.         qui keep if country == "United States"
+ 32.     }
+ 33.      if `global' == 0 { 
+ 34.         keep if country == "United States"
+ 35.      }
+ 36.      if `global' == 1 { 
+ 37.         keep if country != "United States"
+ 38.      }
+ 39.     collapse (sum) `wt_var', by(`loc')
+ 40.     qui hashsort -`wt_var' 
+ 41.     qui gen perc = `wt_var' / `total' * 100
+ 42.     li if mi(`loc')
+ 43.     qui drop if mi(`loc')
+ 44.     qui gen cum_perc = sum(perc) 
+ 45.     gen rank = _n 
+ 46.     save "../temp/rankings_`loc'`suf'`athr'_`global'", replace
+ 47.     drop rank
+ 48.     qui count
+ 49.     local rank_end = min(r(N),`end') 
+ 50.     li `loc' perc in 1/`rank_end'
+ 51.     di "Total articles: `total'"
+ 52.     mkmat `wt_var' in 1/`rank_end', mat(top_`loc'_`samp'`suf'`athr'_`globa
+> l')
+ 53. *        mat top_`loc'_`data'_`samp' = nullmat(top_`loc'_`data'_`samp') , 
 > (top_`loc'_`samp'`suf')
-.         qui levelsof `loc' in 1/2
- 43.         global top2_`loc'_`data' "`r(levels)'"
- 44.         if inlist("`loc'", "inst", "city_full", "msatitle","msa_comb", "ms
-> aworld", "msa_c_world") {
- 45.             qui levelsof `loc' in 1/`rank_end'
- 46.             global `loc'_`data' "`r(levels)'"
- 47.         }
- 48.         qui gen rank_grp = "first" if _n == 1
- 49.         replace `loc' = "harvard university" if `loc' == "university harva
-> rd"
- 50.         replace `loc' = "stanford university" if `loc' == "university stan
-> ford"
- 51.         qui levelsof `loc' if _n == 1 
- 52.         global `loc'_first "`r(levels)'"
- 53.         qui levelsof `loc' if _n == 2
- 54. 
-.         global `loc'_second "`r(levels)'"
- 55.         qui replace rank_grp = "second" if _n == 2
- 56.         qui replace rank_grp = "china" if `loc' == "China"
- 57.         qui replace rank_grp = "uk" if `loc' == "United Kingdom"
- 58.         qui replace rank_grp = "rest of top 10" if inrange(_n,3,10) & !inl
-> ist(rank_grp,"china", "uk")
- 59.         qui replace rank_grp = "remaining" if mi(rank_grp)
- 60.         keep `loc' rank_grp
- 61.         qui save ../temp/`loc'_rank_`data'_`samp'`suf'`athr', replace
- 62.         restore
- 63.     }
- 64. end
+.     qui levelsof `loc' in 1/2
+ 54.     global top2_`loc'_`data' "`r(levels)'"
+ 55.     if inlist("`loc'", "inst", "city_full", "msatitle","msa_comb", "msawor
+> ld", "msa_c") {
+ 56.         qui levelsof `loc' in 1/`rank_end'
+ 57.         global `loc'_`data' "`r(levels)'"
+ 58.     }
+ 59.     qui gen rank_grp = "first" if _n == 1
+ 60.     replace `loc' = "harvard university" if `loc' == "university harvard"
+ 61.     replace `loc' = "stanford university" if `loc' == "university stanford
+> "
+ 62.     qui levelsof `loc' if _n == 1 
+ 63.     global `loc'_first "`r(levels)'"
+ 64.     qui levelsof `loc' if _n == 2
+ 65. 
+.     global `loc'_second "`r(levels)'"
+ 66.     qui replace rank_grp = "second" if _n == 2
+ 67.     qui replace rank_grp = "china" if `loc' == "China"
+ 68.     qui replace rank_grp = "uk" if `loc' == "United Kingdom"
+ 69.     qui replace rank_grp = "rest of top 10" if inrange(_n,3,10) & !inlist(
+> rank_grp,"china", "uk")
+ 70.     qui replace rank_grp = "remaining" if mi(rank_grp)
+ 71.     keep `loc' rank_grp
+ 72.     qui save ../temp/`loc'_rank_`data'_`samp'`suf'`athr'_`global', replace
+ 73. end
 
 . 
 . program calc_broad_hhmi
   1.    syntax, data(str) samp(str) fol(str)
   2.    local athr = cond("`fol'" == "fl", "", "_all")
-  3.    use if inrange(year, 1945, 2022) using ../external/`fol'/cleaned_last5y
-> rs_`data'_`samp', clear
-  4.    replace inst = "Mass General Brigham" if inlist(inst, "Massachusetts Ge
+  3.     if "`data'" == "all" {
+  4.          use if inrange(year, 1945, 2023) using ../external/splits/`fol'/c
+> leaned_last5yrs_`samp', clear
+  5.     }
+  6.     else if "`data'" != "all" {
+  7.          use if inrange(year, 1945, 2023) using ../external/splits/`fol'/c
+> leaned_last5yrs_`data'_`samp', clear
+  8.    }
+  9.    replace inst = "Mass General Brigham" if inlist(inst, "Massachusetts Ge
 > neral Hospital" , "Brigham and Women's Hospital")
-  5.    qui gunique pmid which_athr
-  6.    local num_athrs = r(unique)
-  7.    qui gunique pmid which_athr if country == "United States"
-  8.    local num_athrs_US = r(unique)
-  9.    foreach i in broad hhmi {
- 10.        qui gunique pmid which_athr if has_`i'_affl == 1
- 11.        local num_`i' = r(unique)
- 12.        di `num_`i'' " authors of " `num_athrs' " are " "`i' affiliated or 
+ 10.    qui gunique id which_athr
+ 11.    local num_athrs = r(unique)
+ 12.    qui gunique id which_athr if country == "United States"
+ 13.    local num_athrs_US = r(unique)
+ 14.    foreach i in broad hhmi {
+ 15.        qui gunique id which_athr if has_`i'_affl == 1
+ 16.        local num_`i' = r(unique)
+ 17.        di `num_`i'' " authors of " `num_athrs' " are " "`i' affiliated or 
 > " `num_`i''/`num_athrs'*100 " percent"
- 13.        qui gunique pmid which_athr if has_`i'_affl == 1 & country == "Unit
-> ed States"
- 14.        local num_`i'_US = r(unique)
- 15.        di `num_`i'_US' " US authors of " `num_athrs_US' " are " "`i' affil
+ 18.        qui gunique id which_athr if has_`i'_affl == 1 & country == "United
+>  States"
+ 19.        local num_`i'_US = r(unique)
+ 20.        di `num_`i'_US' " US authors of " `num_athrs_US' " are " "`i' affil
 > iated or " `num_`i'_US'/`num_athrs_US'*100 " percent"
- 16.        // hhmi has to be us
+ 21.        // hhmi has to be us
 .        preserve
- 17.        keep if country == "United States"
- 18.        qui gunique pmid which_athr if has_`i'_affl == 1 & inst == "Stanfor
-> d University" 
- 19.        local num_`i'_stanford = r(unique)
- 20.        di `num_`i'_stanford' " stanford authors of " `num_`i'_US' " are " 
+ 22.        keep if country == "United States"
+ 23.        qui gunique id which_athr if has_`i'_affl == 1 & inst == "Stanford 
+> University" 
+ 24.        local num_`i'_stanford = r(unique)
+ 25.        di `num_`i'_stanford' " stanford authors of " `num_`i'_US' " are " 
 > "`i' affiliated or " `num_`i'_stanford'/`num_`i'_US'*100 " percent"
- 21.        qui gunique pmid which_athr if has_`i'_affl == 1 & inst == "Harvard
->  University" 
- 22.        local num_`i'_harvard = r(unique)
- 23.        di `num_`i'_harvard' " harvard authors of " `num_`i'_US' " are " "`
+ 26.        qui gunique id which_athr if has_`i'_affl == 1 & inst == "Harvard U
+> niversity" 
+ 27.        local num_`i'_harvard = r(unique)
+ 28.        di `num_`i'_harvard' " harvard authors of " `num_`i'_US' " are " "`
 > i' affiliated or " `num_`i'_harvard'/`num_`i'_US'*100 " percent"
- 24.        restore
- 25.        if "`i'" == "broad" {
- 26.            qui count if  inlist(inst, "Harvard University", "Massachusetts
+ 29.        restore
+ 30.        if "`i'" == "broad" {
+ 31.            qui count if  inlist(inst, "Harvard University", "Massachusetts
 >  Institute of Technology", "Boston Children's Hospital", "Dana Farber Cancer 
 > Institute", "Massachusetts General Hospital", "Brigham and Women's Hospital",
 >  "Beth Israel Deaconess Medical Center")
- 27.            if r(N) > 0 {
- 28.                preserve
- 29.                keep if inlist(inst, "Harvard University", "Massachusetts I
+ 32.            if r(N) > 0 {
+ 33.                preserve
+ 34.                keep if inlist(inst, "Harvard University", "Massachusetts I
 > nstitute of Technology", "Boston Children's Hospital", "Dana Farber Cancer In
 > stitute", "Massachusetts General Hospital", "Brigham and Women's Hospital", "
 > Beth Israel Deaconess Medical Center")
- 30.                qui gunique pmid which_athr if has_`i'_affl == 1 
- 31.                local num_athrs_broad = r(unique)
- 32.                qui gunique pmid which_athr if has_`i'_affl == 1 & inst == 
-> "Harvard University" 
- 33.                local num_`i'_harvard = r(unique)
- 34.                di `num_`i'_harvard' " harvard authors of " `num_athrs_broa
+ 35.                qui gunique id which_athr if has_`i'_affl == 1 
+ 36.                local num_athrs_broad = r(unique)
+ 37.                qui gunique id which_athr if has_`i'_affl == 1 & inst == "H
+> arvard University" 
+ 38.                local num_`i'_harvard = r(unique)
+ 39.                di `num_`i'_harvard' " harvard authors of " `num_athrs_broa
 > d' " are " "`i' affiliated or " `num_`i'_harvard'/`num_athrs_broad'*100 " per
 > cent"
- 35.                qui gunique pmid which_athr if has_`i'_affl == 1 & inst == 
-> "Massachusetts Institute of Technology" 
- 36.                local num_`i'_mit= r(unique)
- 37.                di `num_`i'_mit' " mit authors of " `num_athrs_broad' " are
+ 40.                qui gunique id which_athr if has_`i'_affl == 1 & inst == "M
+> assachusetts Institute of Technology" 
+ 41.                local num_`i'_mit= r(unique)
+ 42.                di `num_`i'_mit' " mit authors of " `num_athrs_broad' " are
 >  " "`i' affiliated or " `num_`i'_mit'/`num_athrs_broad'*100 " percent"
- 38.                restore 
- 39.            }
- 40.         }
- 41.     }
- 42. end
+ 43.                restore 
+ 44.            }
+ 45.         }
+ 46.     }
+ 47. end
 
 . 
 . program trends
@@ -233,154 +255,162 @@ not available in non-GUI version
   7.     if "`wt_var'" == "pat_adj_wt" local suf "_pat"
   8.     if "`wt_var'" == "frnt_adj_wt" local suf "_frnt"
   9.     if "`wt_var'" == "body_adj_wt" local suf "_body"
- 10.     use if inrange(year, 1945, 2022)  using ../external/`fol'/cleaned_all_
-> `data'_`samp', clear
- 11.     replace inst = "Mass General Brigham" if inlist(inst, "Massachusetts G
+ 10.     if "`data'" == "all" {
+ 11.          use if inrange(year, 1945, 2023) using ../external/splits/`fol'/c
+> leaned_all_`samp', clear
+ 12.     }
+ 13.     else if "`data'" != "all" {
+ 14.          use if inrange(year, 1945, 2023) using ../external/splits/`fol'/c
+> leaned_all_`data'_`samp', clear
+ 15.     }
+ 16.     replace inst = "Mass General Brigham" if inlist(inst, "Massachusetts G
 > eneral Hospital" , "Brigham and Women's Hospital")
- 12.     cap drop counter
- 13. 
-.     gen msa_world = msatitle
- 14.     replace msa_world = city if country != "United States"
- 15.     qui bys pmid year: gen counter = _n == 1
- 16.     qui bys year: egen tot_in_yr = total(counter)
- 17.     foreach loc in country  msa_c_world inst {
- 18.         preserve
- 19.         if inlist("`loc'", "us_state", "area", "msatitle", "msa_comb") {
- 20.             qui keep if country == "United States"
- 21.         }
- 22.         replace `loc' = "harvard university" if `loc' == "university harva
-> rd"
- 23.         replace `loc' = "stanford university" if `loc' == "university stan
-> ford"
- 24.         qui merge m:1 `loc' using ../temp/`loc'_rank_`data'_`samp'`suf'`at
-> hr', assert(1 3) keep(1 3) nogen
- 25.         if "`loc'" == "inst" {
- 26.             replace `loc' = strproper(`loc')
+ 17.     cap drop counter
+ 18. 
+.     rename msa_c_world msa_c
+ 19.     gen msa_world = msatitle
+ 20.     replace msa_world = city if country != "United States"
+ 21.     qui bys id year: gen counter = _n == 1
+ 22.     qui bys year: egen tot_in_yr = total(counter)
+ 23.     foreach loc in country  msa_c inst {
+ 24.         preserve
+ 25.         if inlist("`loc'", "us_state", "area", "msatitle", "msa_comb") {
+ 26.             qui keep if country == "United States"
  27.         }
- 28.         qui sum year
- 29.         local min_year = max(1945,r(min))
- 30.         qui egen year_bin  = cut(year), at(1945(3)2023) 
- 31.         keep if !mi(`loc')
- 32.         local year_var year_bin
- 33.         
-.         /*qui bys pmid `year_var': replace counter = _n == 1
+ 28.         replace `loc' = "harvard university" if `loc' == "university harva
+> rd"
+ 29.         replace `loc' = "stanford university" if `loc' == "university stan
+> ford"
+ 30.         qui merge m:1 `loc' using ../temp/`loc'_rank_`data'_`samp'`suf'`at
+> hr'_2, assert(1 3) keep(1 3) nogen
+ 31.         if "`loc'" == "inst" {
+ 32.             replace `loc' = strproper(`loc')
+ 33.         }
+ 34.         qui sum year
+ 35.         local min_year = max(1945,r(min))
+ 36.         gen year_bin = 1945 + 4 * floor((year - 1945) / 4)
+ 37.         *qui egen year_bin  = cut(year), at(1945(2)2024) 
+.         keep if !mi(`loc')
+ 38.         local year_var year_bin
+ 39.         
+.         /*qui bys id `year_var': replace counter = _n == 1
 >         qui bys `year_var': egen tot_in_`year_var' = total(counter)
 >         qui replace rank_grp = "remaining" if mi(rank_grp)
->         bys pmid: replace cite_count = . if _n !=1 
+>         bys id: replace cite_count = . if _n !=1 
 >         qui bys `year_var': egen tot_cites_in_`year_var' = total(cite_count)
 >         replace cite_wt = cite_count/ tot_cites_in_`year_var' * tot_in_`year_
 > var'
 >         replace impact_wt = impact_wt * jrnl_N / tot_in_`year_var' 
->         hashsort pmid cite_wt
->         qui by pmid: replace cite_wt = cite_wt[_n-1] if mi(cite_wt)
+>         hashsort id cite_wt
+>         qui by id: replace cite_wt = cite_wt[_n-1] if mi(cite_wt)
 >         replace cite_affl_wt = affl_wt * cite_wt 
 >         replace impact_affl_wt = impact_wt * affl_wt*/
 . 
 .         collapse (sum) `wt_var'  (firstnm) `loc'  , by(rank_grp `year_var')
- 34.         bys `year_var': egen tot_in_`year_var' = total(`wt_var')
- 35.         qui gen perc = `wt_var'/tot_in_`year_var' * 100
- 36.         qui bys `year_var': egen tot = sum(perc)
- 37.         save ../temp/trends_`loc'`suf'`athr', replace
- 38.         qui replace tot = round(tot)
- 39.         assert tot==100
- 40.         qui drop tot
- 41.         if "`loc'" == "city_full" | "`loc'" == "msatitle" | "`loc'" == "ms
-> a_world" |  "`loc'" == "msa_c_world" | "`loc'" == "msa_comb" {
- 42.             label define rank_grp 1 ${`loc'_first} 2 ${`loc'_second} 3 "Re
+ 40.         bys `year_var': egen tot_in_`year_var' = total(`wt_var')
+ 41.         qui gen perc = `wt_var'/tot_in_`year_var' * 100
+ 42.         qui bys `year_var': egen tot = sum(perc)
+ 43.         save ../temp/trends_`loc'`suf'`athr', replace
+ 44.         qui replace tot = round(tot)
+ 45.         assert tot==100
+ 46.         qui drop tot
+ 47.         if "`loc'" == "city_full" | "`loc'" == "msatitle" | "`loc'" == "ms
+> a_world" |  "`loc'" == "msa_c" | "`loc'" == "msa_comb" {
+ 48.             label define rank_grp 1 ${`loc'_first} 2 ${`loc'_second} 3 "Re
 > maining top 10" 4 "Remaining places" 
- 43.         }
- 44.         if "`loc'" == "inst" {
- 45.             local proper_1 = strproper(${`loc'_first})
- 46.             local proper_2 = strproper(${`loc'_second})
- 47.             label define rank_grp 1 "`proper_1'" 2 "`proper_2'" 3 "Remaini
+ 49.         }
+ 50.         if "`loc'" == "inst" {
+ 51.             local proper_1 = strproper(${`loc'_first})
+ 52.             local proper_2 = strproper(${`loc'_second})
+ 53.             label define rank_grp 1 "`proper_1'" 2 "`proper_2'" 3 "Remaini
 > ng top 10" 4 "Remaining places" 
- 48.         }
- 49.         if "`loc'" == "country" {
- 50.             label define rank_grp 1 ${`loc'_first} 2 "United Kingdom" 3 "C
+ 54.         }
+ 55.         if "`loc'" == "country" {
+ 56.             label define rank_grp 1 ${`loc'_first} 2 "United Kingdom" 3 "C
 > hina" 4 "Remaining top 10" 5 "Remaining places" 
- 51.         }
- 52.         label var rank_grp rank_grp
- 53.         qui gen group = 1 if rank_grp == "first"
- 54.         qui replace group = 2 if rank_grp == "second"  & "`loc'"!= "countr
+ 57.         }
+ 58.         label var rank_grp rank_grp
+ 59.         qui gen group = 1 if rank_grp == "first"
+ 60.         qui replace group = 2 if rank_grp == "second"  & "`loc'"!= "countr
 > y"
- 55.         qui replace group = 2 if rank_grp == "uk" & "`loc'" == "country"
- 56.         qui replace group = 3 if rank_grp == "china" & "`loc'" == "country
+ 61.         qui replace group = 2 if rank_grp == "uk" & "`loc'" == "country"
+ 62.         qui replace group = 3 if rank_grp == "china" & "`loc'" == "country
 > "
- 57.         local last = 2
- 58.         if "`loc'" == "country" local last = 3 
- 59.         qui replace group = `last'+1 if rank_grp == "rest of top 10" 
- 60.         qui replace group = `last'+2 if rank_grp == "remaining"
- 61.         *qui replace group = `last'+3 if rank_grp == "missing"
+ 63.         local last = 2
+ 64.         if "`loc'" == "country" local last = 3 
+ 65.         qui replace group = `last'+1 if rank_grp == "rest of top 10" 
+ 66.         qui replace group = `last'+2 if rank_grp == "remaining"
+ 67.         *qui replace group = `last'+3 if rank_grp == "missing"
 .         qui hashsort `year_var' -group
- 62.         qui bys `year_var': gen stack_perc = sum(perc)
- 63.         keep rank_grp `year_var' `loc' perc group stack_perc
- 64.         local stacklines
- 65.         qui xtset group `year_var' 
- 66.         qui sum group 
- 67.         local max_grp = r(max)
- 68.         qui levelsof group, local(rank_grps)
- 69.         local items = `r(r)'
- 70.         foreach x of local rank_grps {
- 71.            colorpalette carto Teal, intensify(0.85)  n(`items') nograph
- 72.            local stacklines `stacklines' area stack_perc `year_var' if gro
+ 68.         qui bys `year_var': gen stack_perc = sum(perc)
+ 69.         keep rank_grp `year_var' `loc' perc group stack_perc
+ 70.         local stacklines
+ 71.         qui xtset group `year_var' 
+ 72.         qui sum group 
+ 73.         local max_grp = r(max)
+ 74.         qui levelsof group, local(rank_grps)
+ 75.         local items = `r(r)'
+ 76.         foreach x of local rank_grps {
+ 77.            colorpalette carto Teal, intensify(0.85)  n(`items') nograph
+ 78.            local stacklines `stacklines' area stack_perc `year_var' if gro
 > up == `x', fcolor("`r(p`x')'") lcolor(white) lwidth(*0.3) || 
- 73. /*           if `x' == `max_grp' {
+ 79. /*           if `x' == `max_grp' {
 >                local stacklines `stacklines' area stack_perc `year_var' if gr
 > oup == `x', fcolor("dimgray") lcolor(black) lwidth(*0.2) || 
 >            }*/
 .         }
- 74.         qui gen labely = . 
- 75.         qui gen rev_group = -group
- 76.         if "`loc'"=="country" {
- 77.             qui bys `year_var' (rev_group): replace labely = perc/2 if gro
+ 80.         qui gen labely = . 
+ 81.         qui gen rev_group = -group
+ 82.         if "`loc'"=="country" {
+ 83.             qui bys `year_var' (rev_group): replace labely = perc/2 if gro
 > up == 5
- 78.             qui bys `year_var' (rev_group): replace labely = perc/2 + perc
+ 84.             qui bys `year_var' (rev_group): replace labely = perc/2 + perc
 > [_n-1] if group == 4
- 79.             qui bys `year_var' (rev_group): replace labely = perc/2 + perc
-> [_n-1] + perc[_n-2] if group == 3
- 80.             qui bys `year_var' (rev_group): replace labely = perc/2 + perc
-> [_n-1] + perc[_n-2] + perc[_n-3] if group == 2
- 81.             qui bys `year_var' (rev_group): replace labely = perc/2 + perc
-> [_n-1] + perc[_n-2] + perc[_n-3] + perc[_n-4] if group == 1
- 82.         }
- 83.         if "`loc'"!="country" {
- 84.             qui bys `year_var' (rev_group): replace labely = perc/2 if gro
-> up == 4
  85.             qui bys `year_var' (rev_group): replace labely = perc/2 + perc
-> [_n-1] if group == 3
+> [_n-1] + perc[_n-2] if group == 3
  86.             qui bys `year_var' (rev_group): replace labely = perc/2 + perc
-> [_n-1] + perc[_n-2] if group == 2
+> [_n-1] + perc[_n-2] + perc[_n-3] if group == 2
  87.             qui bys `year_var' (rev_group): replace labely = perc/2 + perc
-> [_n-1] + perc[_n-2] + perc[_n-3] if group == 1
+> [_n-1] + perc[_n-2] + perc[_n-3] + perc[_n-4] if group == 1
  88.         }
- 89. *        qui gen labely_lab = "Missing Info" if group == `last'+3
+ 89.         if "`loc'"!="country" {
+ 90.             qui bys `year_var' (rev_group): replace labely = perc/2 if gro
+> up == 4
+ 91.             qui bys `year_var' (rev_group): replace labely = perc/2 + perc
+> [_n-1] if group == 3
+ 92.             qui bys `year_var' (rev_group): replace labely = perc/2 + perc
+> [_n-1] + perc[_n-2] if group == 2
+ 93.             qui bys `year_var' (rev_group): replace labely = perc/2 + perc
+> [_n-1] + perc[_n-2] + perc[_n-3] if group == 1
+ 94.         }
+ 95. *        qui gen labely_lab = "Missing Info" if group == `last'+3
 .         qui gen labely_lab = "Everywhere else" if group == `last'+2
- 90.         qui replace labely_lab = "Remaining top 10" if group == `last'+1
- 91.         qui replace labely_lab = "China" if group == 3 & "`loc'"=="country
+ 96.         qui replace labely_lab = "Remaining top 10" if group == `last'+1
+ 97.         qui replace labely_lab = "China" if group == 3 & "`loc'"=="country
 > "
- 92.         qui replace labely_lab = ${`loc'_second} if group == 2
- 93.         qui replace labely_lab = ${`loc'_second} if group == 2
- 94.         qui replace labely_lab = ${`loc'_first} if group == 1
- 95.         qui replace labely_lab = "United Kingdom" if group == 2 & "`loc'"=
+ 98.         qui replace labely_lab = ${`loc'_second} if group == 2
+ 99.         qui replace labely_lab = ${`loc'_second} if group == 2
+100.         qui replace labely_lab = ${`loc'_first} if group == 1
+101.         qui replace labely_lab = "United Kingdom" if group == 2 & "`loc'"=
 > ="country"
- 96.         qui replace labely_lab = strproper(${`loc'_second}) if group == 2 
+102.         qui replace labely_lab = strproper(${`loc'_second}) if group == 2 
 > & "`loc'" == "inst"
- 97.         qui replace labely_lab = strproper(${`loc'_first}) if group == 1 &
+103.         qui replace labely_lab = strproper(${`loc'_first}) if group == 1 &
 >  "`loc'" == "inst"
- 98.         qui replace labely_lab = subinstr(labely_lab, "United States", "US
+104.         qui replace labely_lab = subinstr(labely_lab, "United States", "US
 > ", .)
- 99.         qui replace labely_lab = subinstr(labely_lab, "MA-NH", "US", .) if
+105.         qui replace labely_lab = subinstr(labely_lab, "MA-NH", "US", .) if
 >  strpos("`loc'" , "world")>0
-100.         qui replace labely_lab = subinstr(labely_lab, "NY-NJ-PA", "US", .)
+106.         qui replace labely_lab = subinstr(labely_lab, "NY-NJ-PA", "US", .)
 >  if strpos("`loc'" , "world")>0
-101.         qui replace labely_lab = subinstr(labely_lab, "CA", "US", .) if st
+107.         qui replace labely_lab = subinstr(labely_lab, "CA", "US", .) if st
 > rpos("`loc'" , "world")>0
-102.         qui replace labely_lab = subinstr(labely_lab, "United Kingdom", "U
+108.         qui replace labely_lab = subinstr(labely_lab, "United Kingdom", "U
 > K", .)
-103.         qui sum `year_var'
-104.         replace `year_var' = 2023 if `year_var' == r(max)
-105.         if "`loc'" == "country" {
-106.             graph tw `stacklines' (scatter labely `year_var' if `year_var'
+109.         qui sum `year_var'
+110.         replace `year_var' = 2023 if `year_var' == r(max)
+111.         if "`loc'" == "country" {
+112.             graph tw `stacklines' (scatter labely `year_var' if `year_var'
 >  ==2023, ms(smcircle) ///
 >               msize(0.2) mcolor(black%40) mlabsize(vsmall) mlabcolor(black) m
 > label(labely_lab)), ///
@@ -391,14 +421,14 @@ not available in non-GUI version
 >               legend(off label(1 ${`loc'_first}) label(2 "United Kingdom") la
 > bel(3 "China") label(4 "Remaining top 10") label(5 "Remaining places")  ring(
 > 1) pos(6) rows(2))
-107.             qui graph export ../output/figures/`loc'_stacked_`data'_`samp'
+113.             qui graph export ../output/figures/`loc'_stacked_`data'_`samp'
 > `suf'`athr'.pdf , replace 
-108.         }
-109.         local w = 27 
-110.         if ("`loc'" == "msatitle" | "`loc'" == "msa_world" | "`loc'" == "m
-> sa_c_world" | "`loc'" == "msa_comb") local w = 27 
-111.         if "`loc'" != "country" {
-112.             graph tw `stacklines' (scatter labely `year_var' if `year_var'
+114.         }
+115.         local w = 27 
+116.         if ("`loc'" == "msatitle" | "`loc'" == "msa_world" | "`loc'" == "m
+> sa_c" | "`loc'" == "msa_comb") local w = 27 
+117.         if "`loc'" != "country" {
+118.             graph tw `stacklines' (scatter labely `year_var' if `year_var'
 >  ==2023, ms(smcircle) ///
 >               msize(0.2) mcolor(black%40) mlabsize(vsmall) mlabcolor(black) m
 > label(labely_lab)), ///
@@ -408,22 +438,22 @@ not available in non-GUI version
 >               graphregion(margin(r+`w')) plotregion(margin(zero)) ///
 >               legend(off label(1 ${`loc'_first}) label(2 ${`loc'_second}) lab
 > el(3 "Remaining top 10") label(4 "Remaining places")  ring(1) pos(6) rows(2))
-113.             qui graph export ../output/figures/`loc'_stacked_`data'_`samp'
+119.             qui graph export ../output/figures/`loc'_stacked_`data'_`samp'
 > `suf'`athr'.pdf , replace 
-114.         }
-115.         restore
-116.     }
-117. end 
+120.         }
+121.         restore
+122.     }
+123. end 
 
 .     
 . program top_mesh_terms
   1.     syntax, data(str) samp(str) 
   2.     foreach mesh in gen_mesh {
-  3.         use ../external/mesh/contracted_`mesh'_`data'_`samp', clear
-  4.         gunique pmid
+  3.         use ../external/mesh/contracted_`mesh'_`samp', clear
+  4.         gunique id
   5.         local total_articles = r(unique)
-  6.         qui bys pmid: gen wt = 1/_N
-  7.         qui bys pmid: gen num_`mesh' = _N
+  6.         qui bys id: gen wt = 1/_N
+  7.         qui bys id: gen num_`mesh' = _N
   8.         sum num_`mesh'
   9.         cap drop _freq
  10.         collapse (sum) article_wt = wt , by(`mesh')
@@ -453,1113 +483,680 @@ not available in non-GUI version
 . program output_tables
   1.     syntax, data(str) samp(str) fol(str)
   2.     local athr = cond("`fol'" == "fl", "", "_all")
-  3.     cap mat if_comb`athr' = top_country_jrnls_if_wt`athr' \ top_msa_c_worl
-> d_jrnls_if_wt`athr'
-  4.     cap matrix_to_txt, saving("../output/tables/if_comb`athr'.txt") matrix
-> (if_comb`athr') title(<tab:if_comb`athr'>) format(%20.4f) replace
-  5.     cap mat body_comb`athr' = top_country_jrnls_body`athr' \ top_msa_c_wor
-> ld_jrnls_body`athr' \ top_inst_jrnls_body`athr'
-  6.     cap matrix_to_txt, saving("../output/tables/body_comb`athr'.txt") matr
-> ix(body_comb`athr') title(<tab:body_comb`athr'>) format(%20.4f) replace
-  7.     cap mat if_comb_cns`athr' = top_country_cns_if_wt`athr' \ top_msa_c_wo
-> rld_cns_if_wt`athr'
-  8.     cap matrix_to_txt, saving("../output/tables/if_comb_cns`athr'.txt") ma
-> trix(if_comb_cns`athr') title(<tab:if_comb_cns`athr'>) format(%20.4f) replace
-  9.     cap mat body_comb_cns`athr' = top_country_cns_body`athr' \ top_msa_c_w
-> orld_cns_body`athr' \ top_inst_cns_body`athr'
- 10.     cap matrix_to_txt, saving("../output/tables/body_comb_cns`athr'.txt") 
-> matrix(body_comb_cns`athr') title(<tab:body_comb_cns`athr'>) format(%20.4f) r
-> eplace
- 11.     foreach file in top_inst {
- 12.         cap qui matrix_to_txt, saving("../output/tables/`file'_`samp'_wt`a
-> thr'.txt") matrix(`file'_`samp'_wt`athr') ///
->            title(<tab:`file'_`samp'_wt`athr'>) format(%20.4f) replace
- 13.         cap qui matrix_to_txt, saving("../output/tables/`file'_`samp'_if_w
-> t`athr'.txt") matrix(`file'_`samp'_if_wt`athr') ///
->            title(<tab:`file'_`samp'_if_wt`athr'>) format(%20.4f) replace
- 14.         cap qui matrix_to_txt, saving("../output/tables/`file'_`samp'_body
-> `athr'.txt") matrix(`file'_`samp'_body`athr') ///
->            title(<tab:`file'_`samp'_body`athr'>) format(%20.4f) replace
- 15.          }
- 16.  end
+  3.     foreach file in top_inst {
+  4.         cap qui matrix_to_txt, saving("../output/tables/`file'_`samp'_if_w
+> t`athr'_1.txt") matrix(`file'_`samp'_if_wt`athr'_1) ///
+>            title(<tab:`file'_`samp'_if_wt`athr'_1>) format(%20.4f) replace
+  5.         cap qui matrix_to_txt, saving("../output/tables/`file'_`samp'_if_w
+> t`athr'_0.txt") matrix(`file'_`samp'_if_wt`athr'_0) ///
+>            title(<tab:`file'_`samp'_if_wt`athr'_0>) format(%20.4f) replace
+  6.          }
+  7.  end
 
 . ** 
 . main
 OUTPUT START
-CNS: impact_cite_affl_wt
-(0 real changes made)
-
-     +-------------------------------+
-     | country   impact~t       perc |
-     |-------------------------------|
- 38. |           3.276711   .0272696 |
-     +-------------------------------+
-(file ../temp/rankings_country_if_wt.dta not found)
-file ../temp/rankings_country_if_wt.dta saved
-
-     +---------------------------+
-     |        country       perc |
-     |---------------------------|
-  1. |  United States   53.74723 |
-  2. |          China   9.574364 |
-  3. | United Kingdom   9.508092 |
-  4. |        Germany   7.179984 |
-  5. |    Switzerland   2.241437 |
-     |---------------------------|
-  6. |         France   2.104558 |
-  7. |         Canada   1.852044 |
-  8. |          Japan   1.675193 |
-  9. |         Sweden   1.490087 |
- 10. |    Netherlands    1.44676 |
-     |---------------------------|
- 11. |      Australia   1.444235 |
- 12. |         Israel   1.314401 |
- 13. |    South Korea   .7080044 |
- 14. |        Austria    .661643 |
- 15. |          Spain   .5996491 |
-     |---------------------------|
- 16. |        Belgium   .5816133 |
- 17. |   South Africa    .482648 |
- 18. |          Italy   .4362539 |
- 19. |      Singapore    .393538 |
- 20. |        Denmark   .3839229 |
-     +---------------------------+
-Total articles: 12016
-(0 real changes made)
-(0 real changes made)
-
-     +--------------------------------+
-     | msa_c_~d   impact~t       perc |
-     |--------------------------------|
- 45. |             45.9031   .3820165 |
-     +--------------------------------+
-(file ../temp/rankings_msa_c_world_if_wt.dta not found)
-file ../temp/rankings_msa_c_world_if_wt.dta saved
-
-     +-------------------------------------------------+
-     |                          msa_c_world       perc |
-     |-------------------------------------------------|
-  1. |          Boston-Cambridge-Newton, US   11.03132 |
-  2. |                         Bay Area, US   7.466064 |
-  3. |      New York-Newark-Jersey City, US   7.335039 |
-  4. |                          Beijing, CN   4.828453 |
-  5. |                           London, GB   4.069576 |
-     |-------------------------------------------------|
-  6. |  Washington-Arlington-Alexandria, US   3.188098 |
-  7. |               San Diego-Carlsbad, US   2.932386 |
-  8. |                           Berlin, DE   2.513546 |
-  9. |                           Munich, DE    2.36359 |
- 10. |          Seattle-Tacoma-Bellevue, US   2.314081 |
-     |-------------------------------------------------|
- 11. |                           Oxford, GB   1.946516 |
- 12. |   Los Angeles-Long Beach-Anaheim, US   1.874109 |
- 13. |                        Cambridge, GB   1.806659 |
- 14. |                            Paris, FR    1.58431 |
- 15. |   Philadelphia-Camden-Wilmington, US   1.320005 |
-     |-------------------------------------------------|
- 16. |           Research Triangle Park, US   1.196459 |
- 17. |                New Haven-Milford, US    1.18294 |
- 18. | Houston-The Woodlands-Sugar Land, US    1.14573 |
- 19. |                        Stockholm, SE    1.03373 |
- 20. |                        St. Louis, US   1.017452 |
-     +-------------------------------------------------+
-Total articles: 12016
-(0 real changes made)
-(0 real changes made)
-(file ../temp/rankings_inst_if_wt.dta not found)
-file ../temp/rankings_inst_if_wt.dta saved
-
-     +----------------------------------------------------------------+
-     |                                                inst       perc |
-     |----------------------------------------------------------------|
-  1. |                                  Harvard University   4.289211 |
-  2. |                                 Stanford University   3.343019 |
-  3. |                         Chinese Academy of Sciences   2.753593 |
-  4. |               Massachusetts Institute of Technology   2.190429 |
-  5. |             University of California, San Francisco   1.919433 |
-     |----------------------------------------------------------------|
-  6. |                                University of Oxford   1.795851 |
-  7. |                                Mass General Brigham   1.751935 |
-  8. |                                  Max Planck Society   1.701386 |
-  9. |                       National Institutes of Health   1.691454 |
- 10. |                            University of Washington   1.573256 |
-     |----------------------------------------------------------------|
- 11. |                                 Leibniz Association   1.565188 |
- 12. |                                 Columbia University   1.311747 |
- 13. |                              Rockefeller University   1.228573 |
- 14. |                                     Yale University    1.16892 |
- 15. |                           DeepMind (United Kingdom)   1.146986 |
-     |----------------------------------------------------------------|
- 16. |                          University of Pennsylvania   1.135337 |
- 17. |              Memorial Sloan Kettering Cancer Center   1.123735 |
- 18. |                  University of California, Berkeley   1.021765 |
- 19. |                 University of California, San Diego   1.013633 |
- 20. |                       Weizmann Institute of Science    .947648 |
-     |----------------------------------------------------------------|
- 21. |                  Washington University in St. Louis   .9458155 |
- 22. |                                 New York University   .9398283 |
- 23. |                  California Institute of Technology   .9140381 |
- 24. |                                  Cornell University   .8669236 |
- 25. |                             University of Cambridge   .8559662 |
-     |----------------------------------------------------------------|
- 26. |                        Dana-Farber Cancer Institute   .8380932 |
- 27. |         La Jolla Institute For Allergy & Immunology   .7996332 |
- 28. |             Icahn School of Medicine at Mount Sinai   .7937473 |
- 29. |                           Wellcome Sanger Institute   .7914055 |
- 30. |                            Medical Research Council    .766355 |
-     |----------------------------------------------------------------|
- 31. |                            Johns Hopkins University   .7485932 |
- 32. | The University of Texas Southwestern Medical Center   .7344351 |
- 33. |                                Princeton University   .7105997 |
- 34. |                               Karolinska Institutet   .6318247 |
- 35. |    Helmholtz Association of German Research Centres   .6245531 |
-     |----------------------------------------------------------------|
- 36. |                               University of Chicago    .607386 |
- 37. |                                     Duke University   .5985077 |
- 38. |                          Scripps Research Institute   .5909997 |
- 39. |   The University of Texas MD Anderson Cancer Center   .5884047 |
- 40. |                             Imperial College London   .5784256 |
-     |----------------------------------------------------------------|
- 41. |               University of California, Los Angeles   .5407188 |
- 42. |         University of North Carolina at Chapel Hill   .5367089 |
- 43. |                          Boston Children's Hospital   .5219193 |
- 44. |                         The Francis Crick Institute   .5164906 |
- 45. |                              New York Genome Center   .5103804 |
-     |----------------------------------------------------------------|
- 46. |                                 Tsinghua University   .4836924 |
- 47. |               St. Jude Children's Research Hospital   .4832435 |
- 48. |                                   Peking University   .4639399 |
- 49. |      French National Centre for Scientific Research   .4607461 |
- 50. |                    University of Michigan–Ann Arbor   .4498198 |
-     +----------------------------------------------------------------+
-Total articles: 12016
-(0 real changes made)
-(0 real changes made)
 ALL: impact_cite_affl_wt
 (0 real changes made)
-
-     +-------------------------------+
-     | country   impact~t       perc |
-     |-------------------------------|
- 48. |           23.52466   .0166164 |
-     +-------------------------------+
-file ../temp/rankings_country_if_wt.dta saved
-
-     +---------------------------+
-     |        country       perc |
-     |---------------------------|
-  1. |  United States   51.78651 |
-  2. |          China   10.14379 |
-  3. | United Kingdom   8.382897 |
-  4. |        Germany   6.051418 |
-  5. |         Canada   2.246084 |
-     |---------------------------|
-  6. |          Japan   2.147324 |
-  7. |         France   2.044836 |
-  8. |    Switzerland   1.970186 |
-  9. |      Australia   1.894773 |
- 10. |    Netherlands    1.79125 |
-     |---------------------------|
- 11. |         Sweden   1.268986 |
- 12. |         Israel   1.151931 |
- 13. |          Spain   .9829965 |
- 14. |          Italy    .981216 |
- 15. |        Denmark   .8761578 |
-     |---------------------------|
- 16. |    South Korea   .8400415 |
- 17. |        Belgium   .7620048 |
- 18. |        Austria   .6033919 |
- 19. |      Singapore   .5880554 |
- 20. |      Hong Kong   .4902435 |
-     +---------------------------+
-Total articles: 141575
-(0 real changes made)
-(0 real changes made)
-
-      +--------------------------------+
-      | msa_c_~d   impact~t       perc |
-      |--------------------------------|
-  50. |            533.5727   .3768834 |
-      +--------------------------------+
-file ../temp/rankings_msa_c_world_if_wt.dta saved
-
-     +-------------------------------------------------+
-     |                          msa_c_world       perc |
-     |-------------------------------------------------|
-  1. |          Boston-Cambridge-Newton, US   9.936212 |
-  2. |                         Bay Area, US   7.838559 |
-  3. |      New York-Newark-Jersey City, US   6.875523 |
-  4. |                          Beijing, CN   3.943763 |
-  5. |                           London, GB   3.451718 |
-     |-------------------------------------------------|
-  6. |               San Diego-Carlsbad, US   2.286009 |
-  7. |  Washington-Arlington-Alexandria, US   2.248492 |
-  8. |   Los Angeles-Long Beach-Anaheim, US   1.865075 |
-  9. |                           Berlin, DE   1.823236 |
- 10. |                        Cambridge, GB   1.729088 |
-     |-------------------------------------------------|
- 11. |          Seattle-Tacoma-Bellevue, US   1.655581 |
- 12. |                           Munich, DE   1.623368 |
- 13. | Houston-The Woodlands-Sugar Land, US   1.450128 |
- 14. |                            Paris, FR   1.419781 |
- 15. |                           Oxford, GB   1.390454 |
-     |-------------------------------------------------|
- 16. |        Baltimore-Columbia-Towson, US   1.364052 |
- 17. |   Philadelphia-Camden-Wilmington, US   1.327415 |
- 18. |                New Haven-Milford, US   1.306307 |
- 19. |           Research Triangle Park, US   1.203255 |
- 20. |                        St. Louis, US   1.138072 |
-     +-------------------------------------------------+
-Total articles: 141575
-(0 real changes made)
-(0 real changes made)
-file ../temp/rankings_inst_if_wt.dta saved
+(403,687 observations deleted)
+(file ../temp/rankings_inst_if_wt_all_0.dta not found)
+file ../temp/rankings_inst_if_wt_all_0.dta saved
 
      +----------------------------------------------------------------+
      |                                                inst       perc |
      |----------------------------------------------------------------|
-  1. |                                  Harvard University   3.650596 |
-  2. |                                 Stanford University   3.337418 |
-  3. |                         Chinese Academy of Sciences   1.976653 |
-  4. |             University of California, San Francisco   1.939162 |
-  5. |               Massachusetts Institute of Technology   1.924289 |
+  1. |                                  Harvard University   3.632765 |
+  2. |                                 Stanford University   3.383023 |
+  3. |               Massachusetts Institute of Technology   2.086084 |
+  4. |             University of California, San Francisco    1.87146 |
+  5. |                                Mass General Brigham   1.562654 |
      |----------------------------------------------------------------|
-  6. |                                Mass General Brigham   1.637308 |
-  7. |                       National Institutes of Health   1.338675 |
-  8. |                                University of Oxford   1.329457 |
-  9. |                                     Yale University   1.250089 |
- 10. |                            Johns Hopkins University   1.242146 |
+  6. |                       National Institutes of Health   1.460745 |
+  7. |              Memorial Sloan Kettering Cancer Center    1.19583 |
+  8. |                            Johns Hopkins University   1.192128 |
+  9. |                                     Yale University   1.172039 |
+ 10. |                 University of California, San Diego    1.17012 |
      |----------------------------------------------------------------|
- 11. |              Memorial Sloan Kettering Cancer Center   1.219771 |
- 12. |                                  Max Planck Society   1.198454 |
- 13. |                 University of California, San Diego   1.183239 |
- 14. |                                 Columbia University   1.169581 |
- 15. |                                 New York University   1.085032 |
+ 11. |                                 Columbia University    1.16412 |
+ 12. |                          University of Pennsylvania   1.033958 |
+ 13. |                        Dana-Farber Cancer Institute   1.011544 |
+ 14. |                  University of California, Berkeley   .9962834 |
+ 15. |                  Washington University in St. Louis   .9570079 |
      |----------------------------------------------------------------|
- 16. |                  University of California, Berkeley   1.033513 |
- 17. |                          University of Pennsylvania   1.017712 |
- 18. |                        Dana-Farber Cancer Institute   .9917283 |
- 19. |                            University of Washington   .9675289 |
- 20. |                                  Cornell University   .9398183 |
+ 16. |                            University of Washington    .947298 |
+ 17. |             Icahn School of Medicine at Mount Sinai   .9009428 |
+ 18. | The University of Texas Southwestern Medical Center   .8291705 |
+ 19. |                                  NYU Langone Health   .7853195 |
+ 20. |                                  Cornell University   .7811823 |
      |----------------------------------------------------------------|
- 21. |             Icahn School of Medicine at Mount Sinai   .9378434 |
- 22. |                  Washington University in St. Louis   .9163785 |
- 23. |                             University of Cambridge   .7947736 |
- 24. |    Helmholtz Association of German Research Centres    .792034 |
- 25. |   The University of Texas MD Anderson Cancer Center   .7489877 |
+ 21. |                              New York Genome Center   .7500133 |
+ 22. |   The University of Texas MD Anderson Cancer Center   .6977198 |
+ 23. |               University of California, Los Angeles   .6231629 |
+ 24. |                              Rockefeller University   .6004267 |
+ 25. |                    University of Michigan–Ann Arbor   .5630507 |
      |----------------------------------------------------------------|
- 26. |                                 Leibniz Association    .692737 |
- 27. |                            Medical Research Council   .6854892 |
- 28. |                               Karolinska Institutet   .6743323 |
- 29. |                           Wellcome Sanger Institute   .6657345 |
- 30. |                       Weizmann Institute of Science   .6602542 |
+ 26. |         University of North Carolina at Chapel Hill   .5378125 |
+ 27. |                                     Duke University    .530715 |
+ 28. |                                Princeton University   .5130618 |
+ 29. |                               University of Chicago   .4716888 |
+ 30. |                  California Institute of Technology   .4635836 |
      |----------------------------------------------------------------|
- 31. |                              Rockefeller University   .6482343 |
- 32. | The University of Texas Southwestern Medical Center   .6074806 |
- 33. |                                   Peking University   .5810136 |
- 34. |                                Princeton University   .5773758 |
- 35. |                                     Duke University    .577098 |
+ 31. |                          Baylor College of Medicine   .4065376 |
+ 32. |                          Boston Children's Hospital   .3868203 |
+ 33. |                             University of Minnesota   .3812738 |
+ 34. |                             Northwestern University   .3431298 |
+ 35. |                     VA St. Louis Health Care System   .3340843 |
      |----------------------------------------------------------------|
- 36. |               University of California, Los Angeles   .5561543 |
- 37. |                  California Institute of Technology   .5555534 |
- 38. |         University of North Carolina at Chapel Hill   .5396642 |
- 39. |                    University of Michigan–Ann Arbor   .5205523 |
- 40. |                             Imperial College London   .5192969 |
+ 36. |                            University of Pittsburgh   .3299692 |
+ 37. |                          Scripps Research Institute   .3277223 |
+ 38. |               St. Jude Children's Research Hospital   .3220609 |
+ 39. |               Salk Institute for Biological Studies   .3192264 |
+ 40. |                   University of Southern California   .2975388 |
      |----------------------------------------------------------------|
- 41. |                             University of Hong Kong   .4861943 |
- 42. |                           University College London    .486165 |
- 43. |                              New York Genome Center   .4594898 |
- 44. |                            University of Queensland   .4546462 |
- 45. |                               University of Toronto    .448817 |
+ 41. |                               Vanderbilt University   .2860093 |
+ 42. |                   The University of Texas at Austin   .2821654 |
+ 43. |     University of Massachusetts Chan Medical School   .2773806 |
+ 44. |                             Janelia Research Campus   .2608047 |
+ 45. |         La Jolla Institute For Allergy & Immunology   .2502204 |
      |----------------------------------------------------------------|
- 46. |                          Boston Children's Hospital   .4486663 |
- 47. |                           DeepMind (United Kingdom)   .4375783 |
- 48. |      French National Centre for Scientific Research    .421384 |
- 49. |                          Baylor College of Medicine   .4113339 |
- 50. |            École Polytechnique Fédérale de Lausanne   .3923966 |
+ 46. |                            Fred Hutch Cancer Center   .2445404 |
+ 47. |                              Google (United States)   .2414792 |
+ 48. |                                    Emory University   .2235773 |
+ 49. |                                     Allen Institute    .222745 |
+ 50. |                                   Boston University   .2219913 |
      +----------------------------------------------------------------+
-Total articles: 141575
+Total articles: 149480
 (0 real changes made)
 (0 real changes made)
-CNS: body_adj_wt
 (0 real changes made)
+(158,120 observations deleted)
+(file ../temp/rankings_inst_if_wt_all_1.dta not found)
+file ../temp/rankings_inst_if_wt_all_1.dta saved
 
-     +---------------------------+
-     | country   body_a~t   perc |
-     |---------------------------|
- 43. |                  0      0 |
-     +---------------------------+
-(file ../temp/rankings_country_body.dta not found)
-file ../temp/rankings_country_body.dta saved
+     +--------------------------------------------------------------------+
+  1. |                                                               inst |
+     |                                        Chinese Academy of Sciences |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              2.169169                              |
+     +--------------------------------------------------------------------+
 
-     +---------------------------+
-     |        country       perc |
-     |---------------------------|
-  1. |  United States   64.08055 |
-  2. |          China    11.7639 |
-  3. | United Kingdom   5.647819 |
-  4. |        Germany   4.886014 |
-  5. |    Switzerland   2.298273 |
-     |---------------------------|
-  6. |          Japan   1.917235 |
-  7. |         Sweden   1.729841 |
-  8. |    Netherlands   1.263393 |
-  9. |         Canada   1.059334 |
- 10. |         France   .9807171 |
-     |---------------------------|
- 11. |      Australia   .8050974 |
- 12. |         Israel   .6442409 |
- 13. |      Singapore   .4435327 |
- 14. |        Austria   .3496092 |
- 15. |          Italy   .2468096 |
-     |---------------------------|
- 16. |          Spain   .2402884 |
- 17. |    South Korea   .1911076 |
- 18. |      Hong Kong   .1521615 |
- 19. |        Belgium   .1209141 |
- 20. |        Denmark   .1136683 |
-     +---------------------------+
-Total articles: 12016
-(0 real changes made)
-(0 real changes made)
+     +--------------------------------------------------------------------+
+  2. |                                                               inst |
+     |                                               University of Oxford |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              1.234991                              |
+     +--------------------------------------------------------------------+
 
-     +-------------------------------+
-     | msa_c_~d   body_a~t      perc |
-     |-------------------------------|
- 55. |            26.26109   .218551 |
-     +-------------------------------+
-(file ../temp/rankings_msa_c_world_body.dta not found)
-file ../temp/rankings_msa_c_world_body.dta saved
+     +--------------------------------------------------------------------+
+  3. |                                                               inst |
+     |                                            University of Cambridge |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              1.197032                              |
+     +--------------------------------------------------------------------+
 
-     +-------------------------------------------------+
-     |                          msa_c_world       perc |
-     |-------------------------------------------------|
-  1. |          Boston-Cambridge-Newton, US   21.16884 |
-  2. |                         Bay Area, US   10.11639 |
-  3. |      New York-Newark-Jersey City, US   9.115199 |
-  4. |                          Beijing, CN   4.355714 |
-  5. |               San Diego-Carlsbad, US   3.576429 |
-     |-------------------------------------------------|
-  6. |                           London, GB   2.739813 |
-  7. |  Washington-Arlington-Alexandria, US    2.37535 |
-  8. |                           Berlin, DE   2.274633 |
-  9. |                          Chengdu, CN   2.245016 |
- 10. |      Dallas-Fort Worth-Arlington, US   1.819507 |
-     |-------------------------------------------------|
- 11. |   Los Angeles-Long Beach-Anaheim, US   1.731381 |
- 12. |           Research Triangle Park, US   1.352607 |
- 13. |          Seattle-Tacoma-Bellevue, US   1.325164 |
- 14. |                        Stockholm, SE   1.300075 |
- 15. | Houston-The Woodlands-Sugar Land, US   1.284859 |
-     |-------------------------------------------------|
- 16. |   Philadelphia-Camden-Wilmington, US   1.103896 |
- 17. |                        Cambridge, GB   1.037325 |
- 18. |                           Munich, DE   1.035242 |
- 19. |                New Haven-Milford, US   .9396879 |
- 20. |                         Shenzhen, CN   .8622485 |
-     +-------------------------------------------------+
-Total articles: 12016
-(0 real changes made)
-(0 real changes made)
-(file ../temp/rankings_inst_body.dta not found)
-file ../temp/rankings_inst_body.dta saved
+     +--------------------------------------------------------------------+
+  4. |                                                               inst |
+     |                                                 Max Planck Society |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              1.193185                              |
+     +--------------------------------------------------------------------+
 
-     +------------------------------------------------------------------------+
-     |                                                        inst       perc |
-     |------------------------------------------------------------------------|
-  1. |                       Massachusetts Institute of Technology   6.964921 |
-  2. |                                          Harvard University   6.882229 |
-  3. |                          University of California, Berkeley   3.682942 |
-  4. |                                        Mass General Brigham   3.498084 |
-  5. |                                         Stanford University    2.95456 |
-     |------------------------------------------------------------------------|
-  6. |                                 Chinese Academy of Sciences   2.671068 |
-  7. |                     University of California, San Francisco   2.368919 |
-  8. |                      Memorial Sloan Kettering Cancer Center   2.010434 |
-  9. | West China Second University Hospital of Sichuan University   1.930549 |
- 10. |                               National Institutes of Health   1.716527 |
-     |------------------------------------------------------------------------|
- 11. |                                   Regeneron (United States)   1.711817 |
- 12. |                                Dana-Farber Cancer Institute    1.53982 |
- 13. |         The University of Texas Southwestern Medical Center   1.333134 |
- 14. |                          California Institute of Technology   1.304966 |
- 15. |                                         Leibniz Association   1.228885 |
-     |------------------------------------------------------------------------|
- 16. |                                         Columbia University   1.216296 |
- 17. |                                      Rockefeller University   1.187584 |
- 18. |                                    University of Washington    1.13306 |
- 19. |                                  Scripps Research Institute   1.065583 |
- 20. |                                       Karolinska Institutet   .9672219 |
-     +------------------------------------------------------------------------+
-Total articles: 12016
-(0 real changes made)
-(0 real changes made)
-ALL: body_adj_wt
-(0 real changes made)
+     +--------------------------------------------------------------------+
+  5. |                                                               inst |
+     |                                              Karolinska Institutet |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .7088253                              |
+     +--------------------------------------------------------------------+
 
-     +---------------------------+
-     | country   body_a~t   perc |
-     |---------------------------|
- 56. |                  0      0 |
-     +---------------------------+
-file ../temp/rankings_country_body.dta saved
+     +--------------------------------------------------------------------+
+  6. |                                                               inst |
+     |                                      Weizmann Institute of Science |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .6805803                              |
+     +--------------------------------------------------------------------+
 
-     +---------------------------+
-     |        country       perc |
-     |---------------------------|
-  1. |  United States    59.5914 |
-  2. |          China   10.50862 |
-  3. | United Kingdom    5.20568 |
-  4. |        Germany   4.697792 |
-  5. |          Japan   3.572648 |
-     |---------------------------|
-  6. |    Switzerland   2.085821 |
-  7. |         Canada   1.710066 |
-  8. |    Netherlands   1.443731 |
-  9. |         Sweden   1.434626 |
- 10. |    South Korea   1.199798 |
-     |---------------------------|
- 11. |         France   1.105588 |
- 12. |      Australia   1.065027 |
- 13. |         Israel   .8454101 |
- 14. |          Italy   .6492808 |
- 15. |        Denmark   .5436369 |
-     |---------------------------|
- 16. |      Singapore      .4859 |
- 17. |          Spain   .4306982 |
- 18. |         Taiwan   .3821703 |
- 19. |        Austria   .3647354 |
- 20. |   South Africa    .353871 |
-     +---------------------------+
-Total articles: 141575
-(0 real changes made)
-(0 real changes made)
+     +--------------------------------------------------------------------+
+  7. |                                                               inst |
+     |                   Helmholtz Association of German Research Centres |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .6716096                              |
+     +--------------------------------------------------------------------+
 
-      +-------------------------------+
-      | msa_c_~d   body_a~t      perc |
-      |-------------------------------|
-  45. |            527.2876   .372444 |
-      +-------------------------------+
-file ../temp/rankings_msa_c_world_body.dta saved
+     +--------------------------------------------------------------------+
+  8. |                                                               inst |
+     |                                                  Peking University |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                               .608147                              |
+     +--------------------------------------------------------------------+
 
-     +-------------------------------------------------+
-     |                          msa_c_world       perc |
-     |-------------------------------------------------|
-  1. |          Boston-Cambridge-Newton, US   16.49561 |
-  2. |                         Bay Area, US   9.153049 |
-  3. |      New York-Newark-Jersey City, US   7.437033 |
-  4. |                          Beijing, CN   3.761379 |
-  5. |               San Diego-Carlsbad, US   2.698783 |
-     |-------------------------------------------------|
-  6. |                           London, GB   2.357174 |
-  7. |   Los Angeles-Long Beach-Anaheim, US   2.206779 |
-  8. |  Washington-Arlington-Alexandria, US   2.169581 |
-  9. | Houston-The Woodlands-Sugar Land, US   1.707996 |
- 10. |                           Berlin, DE   1.641827 |
-     |-------------------------------------------------|
- 11. |                          Chengdu, CN   1.486206 |
- 12. |   Philadelphia-Camden-Wilmington, US   1.476273 |
- 13. |          Seattle-Tacoma-Bellevue, US   1.444973 |
- 14. |           Research Triangle Park, US    1.16586 |
- 15. |        Baltimore-Columbia-Towson, US   1.152098 |
-     |-------------------------------------------------|
- 16. |      Dallas-Fort Worth-Arlington, US   1.118263 |
- 17. |                        Stockholm, SE   .9805951 |
- 18. |                        Cambridge, GB   .9213061 |
- 19. |                          Toronto, CA   .8598961 |
- 20. |         Chicago-Naperville-Elgin, US   .8356321 |
-     +-------------------------------------------------+
-Total articles: 141575
-(0 real changes made)
-(0 real changes made)
-file ../temp/rankings_inst_body.dta saved
+     +--------------------------------------------------------------------+
+  9. |                                                               inst |
+     |                                          Wellcome Sanger Institute |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .5752798                              |
+     +--------------------------------------------------------------------+
 
-     +------------------------------------------------------------------------+
-     |                                                        inst       perc |
-     |------------------------------------------------------------------------|
-  1. |                                          Harvard University   5.163412 |
-  2. |                       Massachusetts Institute of Technology   4.978095 |
-  3. |                                         Stanford University   3.012559 |
-  4. |                          University of California, Berkeley   2.824863 |
-  5. |                                        Mass General Brigham   2.674726 |
-     |------------------------------------------------------------------------|
-  6. |                                 Chinese Academy of Sciences   2.171961 |
-  7. |                     University of California, San Francisco   1.977125 |
-  8. |                      Memorial Sloan Kettering Cancer Center   1.656933 |
-  9. |                               National Institutes of Health   1.543167 |
- 10. |                                Dana-Farber Cancer Institute   1.473479 |
-     |------------------------------------------------------------------------|
- 11. |                          California Institute of Technology   1.443318 |
- 12. | West China Second University Hospital of Sichuan University   1.243981 |
- 13. |                                    University of Washington   1.136629 |
- 14. |                                         Columbia University   1.060785 |
- 15. |                                   Regeneron (United States)   .9778013 |
-     |------------------------------------------------------------------------|
- 16. |                                  University of Pennsylvania   .9338779 |
- 17. |                                    Johns Hopkins University   .8422543 |
- 18. |         The University of Texas Southwestern Medical Center    .812196 |
- 19. |                                             Yale University   .8116786 |
- 20. |                                       Karolinska Institutet    .790467 |
-     +------------------------------------------------------------------------+
-Total articles: 141575
-(0 real changes made)
-(0 real changes made)
-CNS: impact_cite_affl_wt
-(0 real changes made)
+     +--------------------------------------------------------------------+
+ 10. |                                                               inst |
+     |                                          DeepMind (United Kingdom) |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                               .542268                              |
+     +--------------------------------------------------------------------+
 
-     +-------------------------------+
-     | country   impact~t       perc |
-     |-------------------------------|
- 43. |           3.576042   .0297607 |
-     +-------------------------------+
-(file ../temp/rankings_country_if_wt_all.dta not found)
-file ../temp/rankings_country_if_wt_all.dta saved
+     +--------------------------------------------------------------------+
+ 11. |                                                               inst |
+     |                                          University College London |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .5090017                              |
+     +--------------------------------------------------------------------+
 
-     +---------------------------+
-     |        country       perc |
-     |---------------------------|
-  1. |  United States   51.33703 |
-  2. |          China   9.693629 |
-  3. | United Kingdom   9.133947 |
-  4. |        Germany   7.218269 |
-  5. |         France   2.274753 |
-     |---------------------------|
-  6. |    Switzerland   2.257589 |
-  7. |         Canada   2.004529 |
-  8. |          Japan   1.780487 |
-  9. |    Netherlands   1.597832 |
- 10. |      Australia   1.491143 |
-     |---------------------------|
- 11. |         Sweden   1.424627 |
- 12. |         Israel   1.235453 |
- 13. |          Spain   .8889335 |
- 14. |        Austria   .7735896 |
- 15. |    South Korea   .7413359 |
-     |---------------------------|
- 16. |          Italy   .7332641 |
- 17. |        Belgium   .7155364 |
- 18. |   South Africa   .4767362 |
- 19. |        Denmark    .458831 |
- 20. |      Singapore   .4336538 |
-     +---------------------------+
-Total articles: 12016
-(0 real changes made)
-(0 real changes made)
+     +--------------------------------------------------------------------+
+ 12. |                                                               inst |
+     |                                                Leibniz Association |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .5018646                              |
+     +--------------------------------------------------------------------+
 
-      +--------------------------------+
-      | msa_c_~d   impact~t       perc |
-      |--------------------------------|
-  35. |              56.255   .4681674 |
-      +--------------------------------+
-(file ../temp/rankings_msa_c_world_if_wt_all.dta not found)
-file ../temp/rankings_msa_c_world_if_wt_all.dta saved
+     +--------------------------------------------------------------------+
+ 13. |                                                               inst |
+     |                                           University of Copenhagen |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .4601078                              |
+     +--------------------------------------------------------------------+
 
-     +-------------------------------------------------+
-     |                          msa_c_world       perc |
-     |-------------------------------------------------|
-  1. |          Boston-Cambridge-Newton, US    9.94177 |
-  2. |                         Bay Area, US   6.918824 |
-  3. |      New York-Newark-Jersey City, US   6.787493 |
-  4. |                          Beijing, CN   4.227808 |
-  5. |                           London, GB   3.970284 |
-     |-------------------------------------------------|
-  6. |  Washington-Arlington-Alexandria, US   2.908779 |
-  7. |               San Diego-Carlsbad, US    2.79934 |
-  8. |                           Munich, DE   2.184957 |
-  9. |          Seattle-Tacoma-Bellevue, US   2.038654 |
- 10. |                           Berlin, DE    1.97696 |
-     |-------------------------------------------------|
- 11. |   Los Angeles-Long Beach-Anaheim, US   1.699341 |
- 12. |                            Paris, FR   1.602524 |
- 13. |                        Cambridge, GB   1.537532 |
- 14. |                           Oxford, GB   1.521473 |
- 15. |   Philadelphia-Camden-Wilmington, US    1.26416 |
-     |-------------------------------------------------|
- 16. | Houston-The Woodlands-Sugar Land, US   1.084749 |
- 17. |           Research Triangle Park, US   1.068007 |
- 18. |                        St. Louis, US   1.064125 |
- 19. |                New Haven-Milford, US   1.051855 |
- 20. |         Chicago-Naperville-Elgin, US   .9840955 |
-     +-------------------------------------------------+
-Total articles: 12016
-(0 real changes made)
-(0 real changes made)
-(file ../temp/rankings_inst_if_wt_all.dta not found)
-file ../temp/rankings_inst_if_wt_all.dta saved
+     +--------------------------------------------------------------------+
+ 14. |                                                               inst |
+     |                                           University of Queensland |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .4572909                              |
+     +--------------------------------------------------------------------+
 
-     +----------------------------------------------------------------+
-     |                                                inst       perc |
-     |----------------------------------------------------------------|
-  1. |                                  Harvard University     3.7176 |
-  2. |                                 Stanford University   3.001719 |
-  3. |                         Chinese Academy of Sciences   2.144643 |
-  4. |               Massachusetts Institute of Technology   1.997801 |
-  5. |             University of California, San Francisco   1.645209 |
-     |----------------------------------------------------------------|
-  6. |                                  Max Planck Society   1.597191 |
-  7. |                       National Institutes of Health   1.584121 |
-  8. |                                University of Oxford   1.469285 |
-  9. |                                Mass General Brigham   1.384313 |
- 10. |                            University of Washington   1.233394 |
-     |----------------------------------------------------------------|
- 11. |                                 Columbia University   1.130758 |
- 12. |                           DeepMind (United Kingdom)   1.120834 |
- 13. |                              Rockefeller University   1.100693 |
- 14. |                                     Yale University   1.034887 |
- 15. |                 University of California, San Diego   1.010704 |
-     |----------------------------------------------------------------|
- 16. |              Memorial Sloan Kettering Cancer Center   1.002488 |
- 17. |                  Washington University in St. Louis   .9823833 |
- 18. |                          University of Pennsylvania   .9788771 |
- 19. |                  University of California, Berkeley    .856525 |
- 20. |             Icahn School of Medicine at Mount Sinai   .8401805 |
-     |----------------------------------------------------------------|
- 21. |                       Weizmann Institute of Science   .7466168 |
- 22. |                             University of Cambridge   .7457212 |
- 23. |                                  Cornell University   .7455775 |
- 24. |                            Johns Hopkins University   .7324083 |
- 25. |                        Dana-Farber Cancer Institute   .6940021 |
-     |----------------------------------------------------------------|
- 26. |                  California Institute of Technology   .6852477 |
- 27. | The University of Texas Southwestern Medical Center   .6343631 |
- 28. |         La Jolla Institute For Allergy & Immunology   .6326761 |
- 29. |                            Medical Research Council   .6237934 |
- 30. |                                 New York University   .6203653 |
-     |----------------------------------------------------------------|
- 31. |                               University of Chicago   .5996383 |
- 32. |                                Princeton University    .588796 |
- 33. |                                     Broad Institute   .5870632 |
- 34. |                              New York Genome Center   .5826209 |
- 35. |               University of California, Los Angeles   .5756097 |
-     |----------------------------------------------------------------|
- 36. |                                 Leibniz Association   .5634723 |
- 37. |    Helmholtz Association of German Research Centres   .5379056 |
- 38. |         University of North Carolina at Chapel Hill   .5360094 |
- 39. |                          Scripps Research Institute   .5245525 |
- 40. |                           Wellcome Sanger Institute   .5157546 |
-     |----------------------------------------------------------------|
- 41. |   The University of Texas MD Anderson Cancer Center   .5133042 |
- 42. |                             Imperial College London   .4905843 |
- 43. |                Charité - Universitätsmedizin Berlin   .4884057 |
- 44. |                               Karolinska Institutet   .4862524 |
- 45. |                    University of Michigan–Ann Arbor   .4497897 |
-     |----------------------------------------------------------------|
- 46. |                           University College London   .4440217 |
- 47. |                                 Tsinghua University   .4384492 |
- 48. |               St. Jude Children's Research Hospital   .4315963 |
- 49. |                                     Duke University   .4149562 |
- 50. |                          Boston Children's Hospital   .4073538 |
-     +----------------------------------------------------------------+
-Total articles: 12016
-(0 real changes made)
-(0 real changes made)
-ALL: impact_cite_affl_wt
-(0 real changes made)
+     +--------------------------------------------------------------------+
+ 15. |                                                               inst |
+     |                                              Heidelberg University |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .4212037                              |
+     +--------------------------------------------------------------------+
 
-     +-------------------------------+
-     | country   impact~t       perc |
-     |-------------------------------|
- 51. |            29.2323   .0206479 |
-     +-------------------------------+
-file ../temp/rankings_country_if_wt_all.dta saved
+     +--------------------------------------------------------------------+
+ 16. |                                                               inst |
+     |                                            Imperial College London |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .4110006                              |
+     +--------------------------------------------------------------------+
 
-     +---------------------------+
-     |        country       perc |
-     |---------------------------|
-  1. |  United States   49.75948 |
-  2. |          China   10.53812 |
-  3. | United Kingdom   8.063907 |
-  4. |        Germany   5.997689 |
-  5. |          Japan   2.330398 |
-     |---------------------------|
-  6. |         France   2.217629 |
-  7. |         Canada   2.195082 |
-  8. |    Switzerland    1.99488 |
-  9. |      Australia   1.922099 |
- 10. |    Netherlands   1.877142 |
-     |---------------------------|
- 11. |         Sweden   1.353114 |
- 12. |          Italy   1.174775 |
- 13. |         Israel   1.161999 |
- 14. |    South Korea   1.093465 |
- 15. |          Spain   1.086109 |
-     |---------------------------|
- 16. |        Denmark   .8432487 |
- 17. |        Belgium   .7967041 |
- 18. |        Austria   .6226922 |
- 19. |      Singapore    .579109 |
- 20. |      Hong Kong   .4100826 |
-     +---------------------------+
-Total articles: 141575
-(0 real changes made)
-(0 real changes made)
+     +--------------------------------------------------------------------+
+ 17. |                                                               inst |
+     |                                                Tsinghua University |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                               .402868                              |
+     +--------------------------------------------------------------------+
 
-      +-------------------------------+
-      | msa_c_~d   impact~t      perc |
-      |-------------------------------|
-  38. |            657.0099   .464072 |
-      +-------------------------------+
-file ../temp/rankings_msa_c_world_if_wt_all.dta saved
+     +--------------------------------------------------------------------+
+ 18. |                                                               inst |
+     |                                           Medical Research Council |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .3925585                              |
+     +--------------------------------------------------------------------+
 
-     +-------------------------------------------------+
-     |                          msa_c_world       perc |
-     |-------------------------------------------------|
-  1. |          Boston-Cambridge-Newton, US   9.056423 |
-  2. |                         Bay Area, US   7.136507 |
-  3. |      New York-Newark-Jersey City, US   6.506926 |
-  4. |                          Beijing, CN   3.788617 |
-  5. |                           London, GB   3.349207 |
-     |-------------------------------------------------|
-  6. |  Washington-Arlington-Alexandria, US   2.298064 |
-  7. |               San Diego-Carlsbad, US   2.192484 |
-  8. |   Los Angeles-Long Beach-Anaheim, US   1.699117 |
-  9. |                           Berlin, DE   1.607581 |
- 10. |                           Munich, DE   1.569008 |
-     |-------------------------------------------------|
- 11. |          Seattle-Tacoma-Bellevue, US   1.564688 |
- 12. |                            Paris, FR   1.525743 |
- 13. |                        Cambridge, GB   1.516119 |
- 14. | Houston-The Woodlands-Sugar Land, US   1.323847 |
- 15. |   Philadelphia-Camden-Wilmington, US   1.284387 |
-     |-------------------------------------------------|
- 16. |                           Oxford, GB   1.165234 |
- 17. |                        St. Louis, US   1.152018 |
- 18. |           Research Triangle Park, US   1.122615 |
- 19. |        Baltimore-Columbia-Towson, US   1.115659 |
- 20. |                New Haven-Milford, US   1.052553 |
-     +-------------------------------------------------+
-Total articles: 141575
-(0 real changes made)
-(0 real changes made)
-file ../temp/rankings_inst_if_wt_all.dta saved
+     +--------------------------------------------------------------------+
+ 19. |                                                               inst |
+     |                                              University of Toronto |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .3534992                              |
+     +--------------------------------------------------------------------+
 
-     +----------------------------------------------------------------+
-     |                                                inst       perc |
-     |----------------------------------------------------------------|
-  1. |                                  Harvard University   3.062489 |
-  2. |                                 Stanford University   3.002479 |
-  3. |                         Chinese Academy of Sciences   1.764958 |
-  4. |               Massachusetts Institute of Technology   1.662247 |
-  5. |             University of California, San Francisco   1.656385 |
-     |----------------------------------------------------------------|
-  6. |                                Mass General Brigham   1.494676 |
-  7. |                       National Institutes of Health   1.367671 |
-  8. |                                  Max Planck Society   1.121222 |
-  9. |              Memorial Sloan Kettering Cancer Center   1.100725 |
- 10. |                                University of Oxford   1.092531 |
-     |----------------------------------------------------------------|
- 11. |                                 Columbia University   1.085946 |
- 12. |                 University of California, San Diego   1.050611 |
- 13. |                                     Yale University   1.001609 |
- 14. |                            Johns Hopkins University   .9858207 |
- 15. |                  University of California, Berkeley   .9170886 |
-     |----------------------------------------------------------------|
- 16. |                          University of Pennsylvania   .9057515 |
- 17. |             Icahn School of Medicine at Mount Sinai   .8880411 |
- 18. |                  Washington University in St. Louis   .8734264 |
- 19. |                                 New York University   .8158065 |
- 20. |                            University of Washington   .8101436 |
-     |----------------------------------------------------------------|
- 21. |                        Dana-Farber Cancer Institute    .792883 |
- 22. |                                  Cornell University   .7365454 |
- 23. |                             University of Cambridge   .7199726 |
- 24. |    Helmholtz Association of German Research Centres   .6957809 |
- 25. |   The University of Texas MD Anderson Cancer Center   .6503064 |
-     |----------------------------------------------------------------|
- 26. | The University of Texas Southwestern Medical Center   .6356977 |
- 27. |                               Karolinska Institutet    .627675 |
- 28. |                              Rockefeller University   .6106651 |
- 29. |               University of California, Los Angeles    .574168 |
- 30. |                       Weizmann Institute of Science   .5524808 |
-     |----------------------------------------------------------------|
- 31. |                            Medical Research Council   .5475934 |
- 32. |                                     Duke University   .5189326 |
- 33. |                    University of Michigan–Ann Arbor   .5026608 |
- 34. |         University of North Carolina at Chapel Hill   .5007333 |
- 35. |                                     Broad Institute   .4950196 |
-     |----------------------------------------------------------------|
- 36. |                            University of Queensland   .4659074 |
- 37. |                           DeepMind (United Kingdom)   .4626387 |
- 38. |                                Princeton University   .4576655 |
- 39. |                           Wellcome Sanger Institute    .452769 |
- 40. |                                   Peking University   .4508205 |
-     |----------------------------------------------------------------|
- 41. |                               University of Chicago   .4487058 |
- 42. |                           University College London   .4457138 |
- 43. |                              New York Genome Center   .4452969 |
- 44. |                  California Institute of Technology    .414898 |
- 45. |                             Imperial College London   .4130739 |
-     |----------------------------------------------------------------|
- 46. |                                              Inserm   .4122222 |
- 47. |                             University of Hong Kong   .4092549 |
- 48. |                          Baylor College of Medicine   .3858983 |
- 49. |                               University of Toronto   .3754453 |
- 50. |      French National Centre for Scientific Research   .3651118 |
-     +----------------------------------------------------------------+
-Total articles: 141575
-(0 real changes made)
-(0 real changes made)
-CNS: body_adj_wt
-(0 real changes made)
+     +--------------------------------------------------------------------+
+ 20. |                                                               inst |
+     |                                            University of Hong Kong |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .3375541                              |
+     +--------------------------------------------------------------------+
 
-     +-------------------------------+
-     | country   body_a~t       perc |
-     |-------------------------------|
- 53. |           1.397399   .0116295 |
-     +-------------------------------+
-(file ../temp/rankings_country_body_all.dta not found)
-file ../temp/rankings_country_body_all.dta saved
+     +--------------------------------------------------------------------+
+ 21. |                                                               inst |
+     |                                            The University of Tokyo |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .3268892                              |
+     +--------------------------------------------------------------------+
 
-     +---------------------------+
-     |        country       perc |
-     |---------------------------|
-  1. |  United States   64.64239 |
-  2. |          China   9.233929 |
-  3. | United Kingdom   5.291137 |
-  4. |        Germany   4.769843 |
-  5. |    Switzerland   2.252181 |
-     |---------------------------|
-  6. |          Japan   1.864475 |
-  7. |    Netherlands   1.732747 |
-  8. |         Sweden   1.528144 |
-  9. |         France   1.271572 |
- 10. |      Australia   1.119814 |
-     |---------------------------|
- 11. |         Canada   1.090823 |
- 12. |         Israel   .4989635 |
- 13. |          Spain   .4757899 |
- 14. |      Singapore   .4676668 |
- 15. |          Italy   .4430793 |
-     |---------------------------|
- 16. |      Hong Kong   .3919232 |
- 17. |        Austria   .3836907 |
- 18. |    South Korea   .3162861 |
- 19. |        Belgium   .2499676 |
- 20. |        Denmark   .1874323 |
-     +---------------------------+
-Total articles: 12016
+     +--------------------------------------------------------------------+
+ 22. |                                                               inst |
+     |                                                         ETH Zurich |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .3220221                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 23. |                                                               inst |
+     |                           École Polytechnique Fédérale de Lausanne |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .3177678                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 24. |                                                               inst |
+     |                       Centre National de la Recherche Scientifique |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .3162012                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 25. |                                                               inst |
+     |                                            University of Edinburgh |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .3036691                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 26. |                                                               inst |
+     |                                              King's College London |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .2902826                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 27. |                                                               inst |
+     |                                                   Institut Pasteur |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .2891352                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 28. |                                                               inst |
+     |                                   The Netherlands Cancer Institute |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .2604523                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 29. |                                                               inst |
+     |                                             Sun Yat-sen University |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .2562048                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 30. |                                                               inst |
+     |                                                        UNSW Sydney |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                               .254817                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 31. |                                                               inst |
+     |                                    Technical University of Denmark |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .2460889                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 32. |                                                               inst |
+     |                                                             Inserm |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .2377273                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 33. |                                                               inst |
+     |                               Charité - Universitätsmedizin Berlin |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .2358482                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 34. |                                                               inst |
+     |                                        The Francis Crick Institute |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .2351701                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 35. |                                                               inst |
+     |                                                Zhejiang University |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .2324138                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 36. |                                                               inst |
+     |                              European Molecular Biology Laboratory |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .2323143                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 37. |                                                               inst |
+     |                     Royal Netherlands Academy of Arts and Sciences |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .2304247                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 38. |                                                               inst |
+     |                     Barcelona Institute for Science and Technology |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .2303748                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 39. |                                                               inst |
+     |                                                  McGill University |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .2283325                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 40. |                                                               inst |
+     |                                                          KU Leuven |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .2258355                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 41. |                                                               inst |
+     |                                                              RIKEN |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .2221407                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 42. |                                                               inst |
+     |                                                    Lund University |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .2191043                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 43. |                                                               inst |
+     | Chinese Academy of Medical Sciences & Peking Union Medical College |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .2185473                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 44. |                                                               inst |
+     |                                             University of Helsinki |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .2034707                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 45. |                                                               inst |
+     |                                               University of Zurich |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .2022038                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 46. |                                                               inst |
+     |                                                   Kyoto University |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .1990447                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 47. |                                                               inst |
+     |                             Ludwig-Maximilians-Universität München |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .1933226                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 48. |                                                               inst |
+     |                                       Chongqing Medical University |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .1919858                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 49. |                                                               inst |
+     |                                               University of Geneva |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .1916257                              |
+     +--------------------------------------------------------------------+
+
+     +--------------------------------------------------------------------+
+ 50. |                                                               inst |
+     |                                                   Ghent University |
+     |--------------------------------------------------------------------|
+     |                                  perc                              |
+     |                              .1913072                              |
+     +--------------------------------------------------------------------+
+Total articles: 149480
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(file ../temp/rankings_country_if_wt_all_2.dta not found)
+file ../temp/rankings_country_if_wt_all_2.dta saved
+
+     +----------------------------+
+     |         country       perc |
+     |----------------------------|
+  1. |   United States   51.77836 |
+  2. |           China   9.679523 |
+  3. |  United Kingdom   8.312889 |
+  4. |         Germany   6.056932 |
+  5. |          France   2.178895 |
+     |----------------------------|
+  6. |          Canada   2.145148 |
+  7. |           Japan   2.107446 |
+  8. |     Switzerland    2.00063 |
+  9. |       Australia   1.801416 |
+ 10. |          Sweden   1.513453 |
+     |----------------------------|
+ 11. |     Netherlands   1.425792 |
+ 12. |          Israel   1.246488 |
+ 13. |           Spain   1.014564 |
+ 14. |           Italy   .9812192 |
+ 15. |         Denmark   .9032843 |
+     |----------------------------|
+ 16. |     South Korea   .7825093 |
+ 17. |         Belgium   .7741418 |
+ 18. |         Austria   .6098384 |
+ 19. |       Singapore   .5217146 |
+ 20. | The Netherlands   .4624096 |
+     +----------------------------+
+Total articles: 149480
+(0 real changes made)
 (0 real changes made)
 (0 real changes made)
 
-      +--------------------------------+
-      | msa_c_~d   body_a~t       perc |
-      |--------------------------------|
-  34. |            59.69144   .4967663 |
-      +--------------------------------+
-(file ../temp/rankings_msa_c_world_body_all.dta not found)
-file ../temp/rankings_msa_c_world_body_all.dta saved
+      +-----------------------------+
+      | msa_c   impact~t       perc |
+      |-----------------------------|
+  23. |         1363.981   .9124839 |
+      +-----------------------------+
+(file ../temp/rankings_msa_c_if_wt_all_2.dta not found)
+file ../temp/rankings_msa_c_if_wt_all_2.dta saved
 
      +-------------------------------------------------+
-     |                          msa_c_world       perc |
+     |                                msa_c       perc |
      |-------------------------------------------------|
-  1. |          Boston-Cambridge-Newton, US   21.64017 |
-  2. |                         Bay Area, US   9.221746 |
-  3. |      New York-Newark-Jersey City, US   7.725917 |
-  4. |                          Beijing, CN   3.639606 |
-  5. |               San Diego-Carlsbad, US   3.557667 |
+  1. |          Boston-Cambridge-Newton, US   9.791386 |
+  2. |                         Bay Area, US   7.665102 |
+  3. |      New York-Newark-Jersey City, US   6.668205 |
+  4. |                          Beijing, CN   4.259301 |
+  5. |                           London, GB   3.110064 |
      |-------------------------------------------------|
-  6. |  Washington-Arlington-Alexandria, US   3.499964 |
-  7. |                           London, GB   2.461487 |
-  8. |      Dallas-Fort Worth-Arlington, US   1.755217 |
-  9. |   Los Angeles-Long Beach-Anaheim, US   1.614438 |
- 10. |                           Berlin, DE   1.489142 |
+  6. |               San Diego-Carlsbad, US   2.250132 |
+  7. |                        Cambridge, GB   2.060295 |
+  8. |  Washington-Arlington-Alexandria, US    2.01885 |
+  9. |   Los Angeles-Long Beach-Anaheim, US   1.854713 |
+ 10. |          Seattle-Tacoma-Bellevue, US   1.678206 |
      |-------------------------------------------------|
- 11. |          Seattle-Tacoma-Bellevue, US   1.393245 |
- 12. |   Philadelphia-Camden-Wilmington, US   1.264235 |
- 13. | Houston-The Woodlands-Sugar Land, US    1.18273 |
- 14. |                        Stockholm, SE   1.180508 |
- 15. |           Research Triangle Park, US   1.071071 |
+ 11. |                           Munich, DE   1.579769 |
+ 12. |                           Berlin, DE   1.566142 |
+ 13. | Houston-The Woodlands-Sugar Land, US   1.433177 |
+ 14. |                        St. Louis, US   1.391135 |
+ 15. |   Philadelphia-Camden-Wilmington, US   1.338871 |
      |-------------------------------------------------|
- 16. |                           Munich, DE   .9763438 |
- 17. |         Chicago-Naperville-Elgin, US   .9447609 |
- 18. |                New Haven-Milford, US   .8772523 |
- 19. |                            Paris, FR   .7837564 |
- 20. |                        St. Louis, US   .7526507 |
+ 16. |                            Paris, FR   1.328569 |
+ 17. |        Baltimore-Columbia-Towson, US   1.294139 |
+ 18. |                           Oxford, GB   1.289371 |
+ 19. |                New Haven-Milford, US   1.197843 |
+ 20. |           Research Triangle Park, US   1.109468 |
      +-------------------------------------------------+
-Total articles: 12016
+Total articles: 149480
 (0 real changes made)
 (0 real changes made)
-(file ../temp/rankings_inst_body_all.dta not found)
-file ../temp/rankings_inst_body_all.dta saved
+(0 real changes made)
+(file ../temp/rankings_inst_if_wt_all_2.dta not found)
+file ../temp/rankings_inst_if_wt_all_2.dta saved
 
      +----------------------------------------------------------------+
      |                                                inst       perc |
      |----------------------------------------------------------------|
-  1. |                                  Harvard University   6.753523 |
-  2. |               Massachusetts Institute of Technology    6.48164 |
-  3. |                                Mass General Brigham   3.124422 |
-  4. |                  University of California, Berkeley    2.98461 |
-  5. |                                 Stanford University   2.861687 |
+  1. |                                  Harvard University   3.632765 |
+  2. |                                 Stanford University   3.383023 |
+  3. |                         Chinese Academy of Sciences   2.169169 |
+  4. |               Massachusetts Institute of Technology   2.086084 |
+  5. |             University of California, San Francisco    1.87146 |
      |----------------------------------------------------------------|
-  6. |                         Chinese Academy of Sciences    2.08321 |
-  7. |             University of California, San Francisco   1.915001 |
-  8. |                       National Institutes of Health   1.842092 |
-  9. |              Memorial Sloan Kettering Cancer Center   1.793626 |
- 10. |                                     Broad Institute   1.774287 |
+  6. |                                Mass General Brigham   1.562654 |
+  7. |                       National Institutes of Health   1.460745 |
+  8. |                                University of Oxford   1.234991 |
+  9. |                             University of Cambridge   1.197032 |
+ 10. |              Memorial Sloan Kettering Cancer Center    1.19583 |
      |----------------------------------------------------------------|
- 11. |                        Dana-Farber Cancer Institute   1.503923 |
- 12. | The University of Texas Southwestern Medical Center   1.288746 |
- 13. |                           Regeneron (United States)   1.151914 |
- 14. |                          Scripps Research Institute   1.033845 |
- 15. |                  California Institute of Technology   1.005292 |
+ 11. |                                  Max Planck Society   1.193185 |
+ 12. |                            Johns Hopkins University   1.192128 |
+ 13. |                                     Yale University   1.172039 |
+ 14. |                 University of California, San Diego    1.17012 |
+ 15. |                                 Columbia University    1.16412 |
      |----------------------------------------------------------------|
- 16. |                            University of Washington   .9959835 |
- 17. |                              Rockefeller University   .9802379 |
- 18. |                                 Columbia University   .9712677 |
- 19. |                          University of Pennsylvania   .9390877 |
- 20. |       National Center for Biotechnology Information   .8916543 |
+ 16. |                          University of Pennsylvania   1.033958 |
+ 17. |                        Dana-Farber Cancer Institute   1.011544 |
+ 18. |                  University of California, Berkeley   .9962834 |
+ 19. |                  Washington University in St. Louis   .9570079 |
+ 20. |                            University of Washington    .947298 |
+     |----------------------------------------------------------------|
+ 21. |             Icahn School of Medicine at Mount Sinai   .9009428 |
+ 22. | The University of Texas Southwestern Medical Center   .8291705 |
+ 23. |                                  NYU Langone Health   .7853195 |
+ 24. |                                  Cornell University   .7811823 |
+ 25. |                              New York Genome Center   .7500133 |
+     |----------------------------------------------------------------|
+ 26. |                               Karolinska Institutet   .7088253 |
+ 27. |   The University of Texas MD Anderson Cancer Center   .6977198 |
+ 28. |                       Weizmann Institute of Science   .6805803 |
+ 29. |    Helmholtz Association of German Research Centres   .6716096 |
+ 30. |               University of California, Los Angeles   .6231629 |
+     |----------------------------------------------------------------|
+ 31. |                                   Peking University    .608147 |
+ 32. |                              Rockefeller University   .6004267 |
+ 33. |                           Wellcome Sanger Institute   .5752798 |
+ 34. |                    University of Michigan–Ann Arbor   .5630507 |
+ 35. |                           DeepMind (United Kingdom)    .542268 |
+     |----------------------------------------------------------------|
+ 36. |         University of North Carolina at Chapel Hill   .5378125 |
+ 37. |                                     Duke University    .530715 |
+ 38. |                                Princeton University   .5130618 |
+ 39. |                           University College London   .5090017 |
+ 40. |                                 Leibniz Association   .5018646 |
+     |----------------------------------------------------------------|
+ 41. |                               University of Chicago   .4716888 |
+ 42. |                  California Institute of Technology   .4635836 |
+ 43. |                            University of Copenhagen   .4601078 |
+ 44. |                            University of Queensland   .4572909 |
+ 45. |                               Heidelberg University   .4220863 |
+     |----------------------------------------------------------------|
+ 46. |                             Imperial College London   .4110006 |
+ 47. |                          Baylor College of Medicine   .4065376 |
+ 48. |                                 Tsinghua University    .402868 |
+ 49. |                            Medical Research Council   .3925585 |
+ 50. |                          Boston Children's Hospital   .3868203 |
      +----------------------------------------------------------------+
-Total articles: 12016
+Total articles: 149480
 (0 real changes made)
 (0 real changes made)
-ALL: body_adj_wt
-(0 real changes made)
-
-     +-------------------------------+
-     | country   body_a~t       perc |
-     |-------------------------------|
- 60. |           17.33943   .0122475 |
-     +-------------------------------+
-file ../temp/rankings_country_body_all.dta saved
-
-     +---------------------------+
-     |        country       perc |
-     |---------------------------|
-  1. |  United States   58.87149 |
-  2. |          China   9.127309 |
-  3. | United Kingdom   5.086585 |
-  4. |        Germany   4.697664 |
-  5. |          Japan   3.656213 |
-     |---------------------------|
-  6. |    Switzerland   2.126042 |
-  7. |         Canada    1.70906 |
-  8. |    Netherlands   1.651676 |
-  9. |         France   1.469792 |
- 10. |    South Korea   1.313948 |
-     |---------------------------|
- 11. |      Australia   1.307361 |
- 12. |         Sweden   1.295548 |
- 13. |          Italy   .7937355 |
- 14. |         Israel   .7829845 |
- 15. |          Spain   .6950424 |
-     |---------------------------|
- 16. |        Denmark   .5763648 |
- 17. |      Singapore   .4817998 |
- 18. |        Austria   .3815094 |
- 19. |         Taiwan   .3723097 |
- 20. |        Belgium   .3323628 |
-     +---------------------------+
-Total articles: 141575
-(0 real changes made)
-(0 real changes made)
-
-      +--------------------------------+
-      | msa_c_~d   body_a~t       perc |
-      |--------------------------------|
-  29. |            844.0441   .5961816 |
-      +--------------------------------+
-file ../temp/rankings_msa_c_world_body_all.dta saved
-
-     +-------------------------------------------------+
-     |                          msa_c_world       perc |
-     |-------------------------------------------------|
-  1. |          Boston-Cambridge-Newton, US   16.35827 |
-  2. |                         Bay Area, US   8.247545 |
-  3. |      New York-Newark-Jersey City, US   6.578499 |
-  4. |                          Beijing, CN   3.197903 |
-  5. |  Washington-Arlington-Alexandria, US   2.911918 |
-     |-------------------------------------------------|
-  6. |               San Diego-Carlsbad, US   2.601863 |
-  7. |   Los Angeles-Long Beach-Anaheim, US   2.193461 |
-  8. |                           London, GB   2.131867 |
-  9. | Houston-The Woodlands-Sugar Land, US   1.527586 |
- 10. |   Philadelphia-Camden-Wilmington, US   1.507612 |
-     |-------------------------------------------------|
- 11. |          Seattle-Tacoma-Bellevue, US   1.470533 |
- 12. |                           Berlin, DE   1.227455 |
- 13. |      Dallas-Fort Worth-Arlington, US   1.115147 |
- 14. |           Research Triangle Park, US   1.100872 |
- 15. |                            Tokyo, JP    .977874 |
-     |-------------------------------------------------|
- 16. |         Chicago-Naperville-Elgin, US   .9747395 |
- 17. |        Baltimore-Columbia-Towson, US   .9107389 |
- 18. |                        Stockholm, SE    .902395 |
- 19. |                            Paris, FR   .8601429 |
- 20. |                           Munich, DE   .8301923 |
-     +-------------------------------------------------+
-Total articles: 141575
-(0 real changes made)
-(0 real changes made)
-file ../temp/rankings_inst_body_all.dta saved
-
-     +----------------------------------------------------------------+
-     |                                                inst       perc |
-     |----------------------------------------------------------------|
-  1. |                                  Harvard University   4.871961 |
-  2. |               Massachusetts Institute of Technology   4.492637 |
-  3. |                                 Stanford University   2.559159 |
-  4. |                                Mass General Brigham   2.524679 |
-  5. |                  University of California, Berkeley   2.384957 |
-     |----------------------------------------------------------------|
-  6. |             University of California, San Francisco   1.669991 |
-  7. |                         Chinese Academy of Sciences   1.660351 |
-  8. |                       National Institutes of Health   1.650943 |
-  9. |              Memorial Sloan Kettering Cancer Center   1.545915 |
- 10. |                        Dana-Farber Cancer Institute   1.263773 |
-     |----------------------------------------------------------------|
- 11. |                  California Institute of Technology   1.173475 |
- 12. |                                     Broad Institute   1.162634 |
- 13. |                                 Columbia University   .9352462 |
- 14. |                            University of Washington   .9324208 |
- 15. |                          University of Pennsylvania   .9000553 |
-     |----------------------------------------------------------------|
- 16. | The University of Texas Southwestern Medical Center   .8120133 |
- 17. |                          Scripps Research Institute   .7203637 |
- 18. |                            Johns Hopkins University   .7183734 |
- 19. |                  Washington University in St. Louis   .6805439 |
- 20. |                           Regeneron (United States)    .665256 |
-     +----------------------------------------------------------------+
-Total articles: 141575
-(0 real changes made)
-(0 real changes made)
-N = 1,120,348; 324,957 unbalanced groups of sizes 1 to 18
+N = 1,491,437; 440,932 unbalanced groups of sizes 1 to 18
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-num_gen_mesh |  1,120,348    4.316869    1.764038          1         18
+num_gen_mesh |  1,491,437     4.24297     1.75588          1         18
 
      +-----------------------------------------------------------+
      |                 gen_mesh   articl~t       perc   cum_perc |
      |-----------------------------------------------------------|
-  1. |                Receptors   4335.183   1.334079   1.334079 |
-  2. |                      DNA   2893.005   .8902733   2.224352 |
-  3. |                      RNA   2797.986   .8610327   3.085385 |
-  4. |                  Neurons   2280.934   .7019186   3.787303 |
-  5. |                    Brain   2173.548   .6688725   4.456176 |
+  1. |                Receptors    7122.83   1.615403   1.615403 |
+  2. |                      DNA   3806.633   .8633152   2.478719 |
+  3. |                      RNA   3546.883   .8044059   3.283124 |
+  4. |    Transcription Factors   2842.473    .644651   3.927775 |
+  5. |                  Neurons   2804.929   .6361363   4.563911 |
      |-----------------------------------------------------------|
-  6. |                Neoplasms   1888.862   .5812652   5.037441 |
-  7. |                 Proteins    1866.58   .5744083    5.61185 |
-  8. |    Transcription Factors   1749.244      .5383   6.150149 |
-  9. |     DNA-Binding Proteins   1412.177   .4345735   6.584723 |
- 10. |         Breast Neoplasms   1408.975    .433588   7.018311 |
+  6. |                    Brain   2680.885   .6080041   5.171916 |
+  7. |                 Proteins    2624.55   .5952279   5.767144 |
+  8. |     DNA-Binding Proteins   2621.041   .5944319   6.361576 |
+  9. |                Neoplasms   2253.931   .5111744    6.87275 |
+ 10. |        Membrane Proteins   2178.875   .4941522   7.366902 |
      |-----------------------------------------------------------|
- 11. |       Bacterial Proteins   1376.878   .4237107   7.442022 |
- 12. |           HIV Infections   1361.522   .4189854   7.861007 |
- 13. |                Carcinoma   1320.636   .4064034    8.26741 |
- 14. |         Escherichia coli   1313.117   .4040895     8.6715 |
- 15. | Saccharomyces cerevisiae   1304.971   .4015825   9.073083 |
+ 11. |       Bacterial Proteins   2022.634   .4587178    7.82562 |
+ 12. | Saccharomyces cerevisiae   1979.755   .4489934   8.274613 |
+ 13. |         Carrier Proteins    1920.63   .4355842   8.710197 |
+ 14. |           HIV Infections   1913.885   .4340544   9.144252 |
+ 15. |         Escherichia coli   1911.466   .4335059   9.577758 |
      |-----------------------------------------------------------|
- 16. |        Membrane Proteins   1282.378     .39463   9.467712 |
- 17. |                MicroRNAs   1230.796   .3787565   9.846469 |
- 18. |            T-Lymphocytes   1214.863   .3738535   10.22032 |
- 19. |                    Liver   1084.779   .3338223   10.55414 |
- 20. |        Diabetes Mellitus   1014.214   .3121072   10.86625 |
+ 16. |         Breast Neoplasms   1657.092   .3758158   9.953573 |
+ 17. |                Carcinoma   1481.901   .3360839   10.28966 |
+ 18. |            T-Lymphocytes   1464.943   .3322379    10.6219 |
+ 19. |                  Calcium   1447.752    .328339   10.95023 |
+ 20. |                    Liver   1423.568   .3228543   11.27309 |
      +-----------------------------------------------------------+
 
 . 
 end of do-file
 
 --------------------------------------------------------------------------------
-Makelog ended: 2024-01-08 13:02:27
-Working directory: /export/home/dor/cxu/innovation_projs/analysis/science_geo/cns_descriptives/code
+Makelog ended: 2025-06-17 16:41:28
+Working directory: /export/projects4/achandra_basicscience/analysis/science_geo/top_producers/code
 --------------------------------------------------------------------------------

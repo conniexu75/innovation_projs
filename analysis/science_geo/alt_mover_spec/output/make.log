@@ -1,5 +1,5 @@
 --------------------------------------------------------------------------------
-Makelog started: 2025-06-17 17:05:52
+Makelog started: 2025-08-12 22:09:20
 Working directory: /export/projects4/achandra_basicscience/analysis/science_geo/alt_mover_spec/code
 --------------------------------------------------------------------------------
 External links successfully created!
@@ -24,7 +24,8 @@ Notes:
       1. Stata is running in batch mode.
       2. Unicode is supported; see help unicode_advice.
       3. More than 2 billion observations are allowed; see help obs_advice.
-      4. Maximum number of variables is set to 120,000; see help set_maxvar.
+      4. Maximum number of variables is set to 5,000 but can be increased;
+          see help set_maxvar.
 
 . do "/export/projects4/achandra_basicscience/analysis/science_geo/alt_mover_sp
 > ec/code/analysis.do" 
@@ -276,44 +277,50 @@ not available in non-GUI version
  25.         egen p95_value = pctile(ln_y), p(95) by(`loc' year)
  26.         gen stars = ln_y if ln_y >= p95_value
  27.         bys `loc' athr_id : gen `suf'_athr_cnt_id = _n == 1
- 28.         bys `loc'  : egen `suf'_athr_cnt = total(`suf'_athr_cnt_id)
- 29.         drop `suf'_athr_cnt_id
- 30.         bys `loc' athr_id year : gen `suf'_athr_cnt_id = _n == 1
- 31.         bys `loc' year : egen athr_yrs = total(`suf'_athr_cnt_id) 
- 32.         bys `loc' year : gen athr_yr_id = _n ==1
- 33.         replace athr_yrs = . if athr_yr_id != 1
- 34.         bys `loc': egen avg_athr_yrs = mean(athr_yrs)
- 35.         bys `loc' athr_id year : gen star_`suf'_athr_cnt_id = _n == 1 &  l
+ 28.         bys `loc': egen `suf'_tot_movers = total(`suf'_athr_cnt_id & mover
+>  == 1)
+ 29.         bys `loc'  : egen `suf'_athr_cnt = total(`suf'_athr_cnt_id)
+ 30.         drop `suf'_athr_cnt_id
+ 31.         bys `loc' athr_id year : gen `suf'_athr_cnt_id = _n == 1
+ 32.         bys `loc' year : egen athr_yrs = total(`suf'_athr_cnt_id) 
+ 33.         bys `loc' year : gen athr_yr_id = _n ==1
+ 34.         replace athr_yrs = . if athr_yr_id != 1
+ 35.         bys `loc': egen avg_athr_yrs = mean(athr_yrs)
+ 36.         bys `loc' athr_id year : gen star_`suf'_athr_cnt_id = _n == 1 &  l
 > n_y >= p95_value
- 36.         bys `loc' athr_id : gen `suf'_star_cnt_id = _n == 1 &  ln_y >= p95
+ 37.         bys `loc' athr_id : gen `suf'_star_cnt_id = _n == 1 &  ln_y >= p95
 > _value
- 37.         bys `loc' : egen `suf'_star_cnt= total(`suf'_star_cnt_id)
- 38.         bys `loc' year: gen yr_cnt = _n == 1
- 39.         bys `loc': egen tot_yrs = total(yr_cnt)
- 40.         bys `loc' inst_id : gen inst_cnt = _n == 1
- 41.         bys `loc' : egen tot_insts = total(inst_cnt) 
- 42.         gen `suf'_sum_ln_y = ln_y
- 43.         gen star_`suf'_sum_ln_y = stars 
- 44.         drop if tot_yrs <= 5 
- 45.         if "`loc'" == "inst_id" {
- 46.             drop if avg_athr_yrs <= 5
- 47.             drop if `suf'_athr_cnt <= 25
- 48.         }
- 49.         if "`loc'" == "msa_comb" {
- 50.             drop if tot_insts <= 5
- 51.             drop if avg_athr_yrs <=20 
- 52.             drop if `suf'_athr_cnt <=100 
- 53.         }
+ 38.         bys `loc' : egen `suf'_star_cnt= total(`suf'_star_cnt_id)
+ 39.         bys `loc' year: gen yr_cnt = _n == 1
+ 40.         bys `loc': egen tot_yrs = total(yr_cnt)
+ 41.         bys `loc' inst_id : gen inst_cnt = _n == 1
+ 42.         bys `loc' : egen tot_insts = total(inst_cnt) 
+ 43.         gen `suf'_sum_ln_y = ln_y
+ 44.         gen star_`suf'_sum_ln_y = stars 
+ 45.         drop if tot_yrs <= 5 
+ 46.         if "`loc'" == "inst_id" {
+ 47.             drop if `suf'_athr_cnt < 100
+ 48.             drop if `suf'_tot_movers < 10
+ 49. /*            drop if avg_athr_yrs <= 5
+>             drop if `suf'_athr_cnt <= 25*/
+.         }
+ 50.         if "`loc'" == "msa_comb" {
+ 51.             drop if `suf'_athr_cnt < 100
+ 52.             drop if `suf'_tot_movers < 10
+ 53.             /*drop if tot_insts <= 5
+>             drop if avg_athr_yrs <=20 
+>             drop if `suf'_athr_cnt <=100 */
+.         }
  54.         collapse (mean) ln_cns_y prob_cns avg_yr_ln_y  = ln_y avg_yr_stars
 >  = stars ln_x `suf'_athr_cnt `suf'_star_cnt cns_athr (sum) `suf'_sum_ln_y sta
-> r_`suf'_sum_ln_y `suf'_athr_cnt_id star_`suf'_athr_cnt_id (firstnm) msa inst 
-> , by(`loc' ${time}) 
+> r_`suf'_sum_ln_y `suf'_athr_cnt_id star_`suf'_athr_cnt_id `suf'_y = y (firstn
+> m) msa inst , by(`loc' ${time}) 
  55.         save ../temp/`suf'_year_`samp'_collapsed, replace
  56.         collapse (mean) `suf'_ln_cns_y = ln_cns_y `suf'_prob_cns = prob_cn
 > s `suf'_ln_y = avg_yr_ln_y star_`suf'_ln_y = avg_yr_stars `suf'_ln_x = ln_x `
-> suf'_athr_cnt `suf'_star_cnt `suf'_cns_athr = cns_athr (sum) `suf'_sum_ln_y s
-> tar_`suf'_sum_ln_y (firstnm) msa inst (min) min_year=year (max) max_year = ye
-> ar, by(`loc')
+> suf'_athr_cnt `suf'_star_cnt `suf'_cns_athr = cns_athr (sum) `suf'_y `suf'_su
+> m_ln_y star_`suf'_sum_ln_y (firstnm) msa inst (min) min_year=year (max) max_y
+> ear = year, by(`loc')
  57.         replace `suf'_prob_cns = . if `suf'_prob_cns == 0
  58.         save ../temp/`suf'_`samp'_collapsed, replace
  59.         restore
@@ -350,48 +357,50 @@ not available in non-GUI version
 > rt(1 2 3) keep(3) nogen 
  88.     bys inst_id: egen old_num = total(avg_yr_ln_y * tag)
  89.     bys inst_id: egen old_star_num = total(avg_yr_stars * tag)
- 90.     gen excluded_mean = (inst_sum_ln_y - ln_y)/(inst_athr_cnt_id - 1)
- 91.     gen excluded_star_mean = (star_inst_sum_ln_y - ln_y)/(star_inst_athr_c
+ 90.     gen excluded_tot = inst_y - y 
+ 91.     gen excluded_mean = (inst_sum_ln_y - ln_y)/(inst_athr_cnt_id - 1)
+ 92.     gen excluded_star_mean = (star_inst_sum_ln_y - ln_y)/(star_inst_athr_c
 > nt_id - 1)
- 92.     gen new_num = old_num + (excluded_mean - avg_yr_ln_y)
- 93.     gen new_star_num = old_star_num + (excluded_star_mean - avg_yr_stars) 
+ 93.     gen new_num = old_num + (excluded_mean - avg_yr_ln_y)
+ 94.     gen new_star_num = old_star_num + (excluded_star_mean - avg_yr_stars) 
 > if stars == 1
- 94.     replace new_star_num = old_star_num  if stars == 0
- 95.     gen excluded_inst_ln_y = new_num/denom
- 96.     gen excluded_star_inst_ln_y = new_star_num/denom if stars == 1 
- 97.     replace excluded_star_inst_ln_y = old_star_num/denom if stars == 0 
- 98.     merge m:1 inst_id  using ../temp/inst_`samp'_collapsed, assert(1 2 3) 
+ 95.     replace new_star_num = old_star_num  if stars == 0
+ 96.     gen excluded_inst_ln_y = new_num/denom
+ 97.     gen excluded_star_inst_ln_y = new_star_num/denom if stars == 1 
+ 98.     replace excluded_star_inst_ln_y = old_star_num/denom if stars == 0 
+ 99.     merge m:1 inst_id  using ../temp/inst_`samp'_collapsed, assert(1 2 3) 
 > keep(3) nogen
- 99.     merge m:1 msa_comb using ../temp/msa_`samp'_collapsed, assert(1 2 3) k
+100.     merge m:1 msa_comb using ../temp/msa_`samp'_collapsed, assert(1 2 3) k
 > eep(3) nogen keepusing(msa_ln_x msa_athr_cnt) 
-100.     save ../output/make_delta_figs_inst_`samp', replace
-101.     hashsort athr_id which_place year
-102.     foreach var in avg_ln_y excluded_inst_ln_y excluded_star_inst_ln_y ins
+101.     replace excluded_tot = ln(excluded_tot)
+102.     save ../output/make_delta_figs_inst_`samp', replace
+103.     hashsort athr_id which_place year
+104.     foreach var in avg_ln_y excluded_inst_ln_y excluded_star_inst_ln_y ins
 > t_ln_y x inst_ln_x msa_athr_cnt msa_ln_x star_inst_ln_y inst_prob_cns inst_ln
-> _cns_y inst_cns_athr {
-103.         if strpos("`var'", "avg_") == 0 {
-104.             local type "Destination-Origin Difference in"
-105.             local stem = subinstr(subinstr("`var'", "msa_","",.), "inst_",
+> _cns_y inst_cns_athr excluded_tot {
+105.         if strpos("`var'", "avg_") == 0 {
+106.             local type "Destination-Origin Difference in"
+107.             local stem = subinstr(subinstr("`var'", "msa_","",.), "inst_",
 >  "",.)
-106.             by athr_id (which_place year): gen `var'_diff = `var'[_n+1] - 
+108.             by athr_id (which_place year): gen `var'_diff = `var'[_n+1] - 
 > `var'
-107.             by athr_id (which_place year): gen dest_`var' = `var'[_n+1] 
-108.             by athr_id (which_place year): gen origin_`var' = `var'
-109.         }
-110.         if strpos("`var'", "avg_") > 0 {
-111.             local type "Change in"
-112.             local stem = subinstr("`var'", "avg_","",.)
-113.             by athr_id (which_place year): gen `var'_diff = `var'[_n+1] - 
+109.             by athr_id (which_place year): gen dest_`var' = `var'[_n+1] 
+110.             by athr_id (which_place year): gen origin_`var' = `var'
+111.         }
+112.         if strpos("`var'", "avg_") > 0 {
+113.             local type "Change in"
+114.             local stem = subinstr("`var'", "avg_","",.)
+115.             by athr_id (which_place year): gen `var'_diff = `var'[_n+1] - 
 > `var'
-114.         }
-115.         if inlist("`var'" ,"inst_ln_y" , "star_inst_ln_y", "excluded_inst_
+116.         }
+117.         if inlist("`var'" ,"inst_ln_y" , "star_inst_ln_y", "excluded_inst_
 > ln_y" , "excluded_star_inst_ln_y", "inst_prob_cns", "inst_ln_cns_y", "inst_cn
-> s_athr") {
-116.             qui sum `var'_diff
-117.             local N = r(N)
-118.             local mean : dis %3.2f r(mean)
-119.             local sd : dis %3.2f r(sd)
-120.             tw hist `var'_diff, frac ytitle("Share of Movers", size(vsmall
+> s_athr", "excluded_tot") {
+118.             qui sum `var'_diff
+119.             local N = r(N)
+120.             local mean : dis %3.2f r(mean)
+121.             local sd : dis %3.2f r(sd)
+122.             tw hist `var'_diff, frac ytitle("Share of Movers", size(vsmall
 > )) xtitle("`type' ${`stem'_name}", size(vsmall)) color(edkblue) xlab(-4(1)4, 
 > labsize(vsmall)) ylab(, labsize(vsmall)) legend(on order(- "N (Movers) = `N'"
 >  ///
@@ -399,68 +408,68 @@ not available in non-GUI version
 > //
 >                                                             "            (`sd
 > ')") pos(1) ring(0) size(vsmall) region(fcolo(none)))
-121.             graph export ../output/figures/`var'_diff_`samp'.pdf, replace
-122.         }
-123.     }
-124. 
+123.             graph export ../output/figures/`var'_diff_`samp'.pdf, replace
+124.         }
+125.     }
+126. 
 .     reg avg_ln_y_diff inst_ln_y_diff  
-125.     local N = e(N)
-126.     local coef : dis %3.2f _b[inst_ln_y_diff]
-127.     binscatter2 avg_ln_y_diff inst_ln_y_diff,  mcolor(gs5) lcolor(ebblue) 
-> xlab(, labsize(vsmall)) ylab(, labsize(vsmall)) xtitle("Destination-Origin Di
-> fference in Log Output", size(vsmall)) ytitle("Change in Log Output after Mov
-> e", size(vsmall)) legend(on order(- "N (Movers) = `N'" ///
+127.     local N = e(N)
+128.     local coef : dis %3.2f _b[inst_ln_y_diff]
+129.     binscatter2 avg_ln_y_diff excluded_tot_diff,  mcolor(gs5) lcolor(ebblu
+> e) xlab(, labsize(vsmall)) ylab(, labsize(vsmall)) xtitle("Destination-Origin
+>  Difference in Log Output", size(vsmall)) ytitle("Change in Log Output after 
+> Move", size(vsmall)) legend(on order(- "N (Movers) = `N'" ///
 >                                                             "Slope = `coef'")
 >  pos(5) ring(0) size(vsmall) region(fcolor(none)))
-128.     graph export ../output/figures/place_effect_desc_`samp'.pdf , replace
-129.     
+130.     graph export ../output/figures/place_effect_desc_`samp'.pdf , replace
+131.     
 .     gen origin_loc = msa_comb if which_place  == 1
-130.     gen dest_loc = msa_comb if which_place  == 2
-131.     hashsort athr_id which_place year
-132.     by athr_id : replace dest_loc = dest_loc[_n+1] if mi(dest_loc)
-133.     by athr_id : replace origin_loc = origin_loc[_n-1] if mi(origin_loc)
-134.     gcontract athr_id move_year origin_* dest_* *_diff  
-135.     drop _freq
-136.     drop if mi(avg_ln_y_diff)
-137.     save ../temp/dest_origin_changes_`samp', replace
-138. 
+132.     gen dest_loc = msa_comb if which_place  == 2
+133.     hashsort athr_id which_place year
+134.     by athr_id : replace dest_loc = dest_loc[_n+1] if mi(dest_loc)
+135.     by athr_id : replace origin_loc = origin_loc[_n-1] if mi(origin_loc)
+136.     gcontract athr_id move_year origin_* dest_* *_diff  
+137.     drop _freq
+138.     drop if mi(avg_ln_y_diff)
+139.     save ../temp/dest_origin_changes_`samp', replace
+140. 
 .     use ../temp/mover_temp_`samp' , clear  
-139.     gegen msa = group(msa_comb)
-140.     gen ln_y = ln(impact_cite_affl_wt)
-141.     gen ln_x = ln(msa_size)
-142.     rename impact_cite_affl_wt y
-143.     rename msa_size x
-144. 
+141.     gegen msa = group(msa_comb)
+142.     gen ln_y = ln(impact_cite_affl_wt)
+143.     gen ln_x = ln(msa_size)
+144.     rename impact_cite_affl_wt y
+145.     rename msa_size x
+146. 
 .     // individual level stats
 .     preserve
-145.     bys athr_id: gen num_years = _N
-146.     bys athr_id inst_id : gen inst_cntr = _n == 1
-147.     bys athr_id : egen num_insts = total(inst_cntr)
-148.     gen life_time_prod = y
-149.     gcollapse (mean) num_years num_moves avg_team_size x y num_insts mover
+147.     bys athr_id: gen num_years = _N
+148.     bys athr_id inst_id : gen inst_cntr = _n == 1
+149.     bys athr_id : egen num_insts = total(inst_cntr)
+150.     gen life_time_prod = y
+151.     gcollapse (mean) num_years num_moves avg_team_size x y num_insts mover
 >  (min) analysis_cond (sum) life_time_prod, by(athr_id)
-150.     count if mover == 1
-151.     foreach var in num_years avg_team_size x y life_time_prod {
-152.         sum `var' if mover == 0 
-153.         mat mvr_stats_`samp' = nullmat(mvr_stats_`samp') \ (r(mean) , r(sd
+152.     count if mover == 1
+153.     foreach var in num_years avg_team_size x y life_time_prod {
+154.         sum `var' if mover == 0 
+155.         mat mvr_stats_`samp' = nullmat(mvr_stats_`samp') \ (r(mean) , r(sd
 > ))
-154.     }
-155.     merge 1:1 athr_id using ../temp/dest_origin_changes_`samp', assert(1 3
+156.     }
+157.     merge 1:1 athr_id using ../temp/dest_origin_changes_`samp', assert(1 3
 > ) keep(1 3) nogen 
-156.     count if analysis_cond == 1 & inst_ln_y_diff >= 0
-157.     foreach var in num_years avg_team_size x y life_time_prod {
-158.         sum `var' if analysis_cond == 1  & inst_ln_y_diff >=0
-159.         mat mvr_stats_`samp' = nullmat(mvr_stats_`samp') \ (r(mean) , r(sd
+158.     count if analysis_cond == 1 & inst_ln_y_diff >= 0
+159.     foreach var in num_years avg_team_size x y life_time_prod {
+160.         sum `var' if analysis_cond == 1  & inst_ln_y_diff >=0
+161.         mat mvr_stats_`samp' = nullmat(mvr_stats_`samp') \ (r(mean) , r(sd
 > ))
-160.     }
-161.     count if analysis_cond == 1 & inst_ln_y_diff < 0
-162.     foreach var in num_years avg_team_size x y life_time_prod {
-163.         sum `var' if analysis_cond == 1  & inst_ln_y_diff < 0
-164.         mat mvr_stats_`samp' = nullmat(mvr_stats_`samp') \ (r(mean) , r(sd
+162.     }
+163.     count if analysis_cond == 1 & inst_ln_y_diff < 0
+164.     foreach var in num_years avg_team_size x y life_time_prod {
+165.         sum `var' if analysis_cond == 1  & inst_ln_y_diff < 0
+166.         mat mvr_stats_`samp' = nullmat(mvr_stats_`samp') \ (r(mean) , r(sd
 > ))
-165.     }
-166.     restore
-167. end
+167.     }
+168.     restore
+169. end
 
 . 
 . program event_study 
@@ -904,19 +913,18 @@ SAMP: year_second
 (485,757 real changes made, 485,757 to missing)
 (454,172 missing values generated)
 (9,237 observations deleted)
-(37,775 observations deleted)
-(0 observations deleted)
+(33,381 observations deleted)
+(147 observations deleted)
 (file ../temp/inst_year_year_second_collapsed.dta not found)
 file ../temp/inst_year_year_second_collapsed.dta saved
-(9 real changes made, 9 to missing)
+(1 real change made, 1 to missing)
 (file ../temp/inst_year_second_collapsed.dta not found)
 file ../temp/inst_year_second_collapsed.dta saved
 (486,164 missing values generated)
 (513,040 real changes made, 513,040 to missing)
 (486,164 missing values generated)
 (327 observations deleted)
-(35,550 observations deleted)
-(22,387 observations deleted)
+(3,852 observations deleted)
 (0 observations deleted)
 (file ../temp/msa_year_year_second_collapsed.dta not found)
 file ../temp/msa_year_year_second_collapsed.dta saved
@@ -942,89 +950,93 @@ Duplicates in terms of athr_id which_place
     Result                      Number of obs
     -----------------------------------------
     Not matched                             0
-    Matched                            45,848  
+    Matched                            46,265  
     -----------------------------------------
-(426 missing values generated)
-(6,722 missing values generated)
-(426 missing values generated)
-(41,812 missing values generated)
-(39,343 real changes made)
-(426 missing values generated)
-(41,812 missing values generated)
-(39,343 real changes made)
+(484 missing values generated)
+(7,034 missing values generated)
+(484 missing values generated)
+(42,139 missing values generated)
+(39,455 real changes made)
+(484 missing values generated)
+(42,139 missing values generated)
+(39,455 real changes made)
 
     Result                      Number of obs
     -----------------------------------------
     Not matched                             0
-    Matched                            45,848  
+    Matched                            46,265  
     -----------------------------------------
 
     Result                      Number of obs
     -----------------------------------------
     Not matched                             0
-    Matched                            41,676  
+    Matched                            46,265  
     -----------------------------------------
+(46,265 real changes made, 968 to missing)
 (file ../output/make_delta_figs_inst_year_second.dta not found)
 file ../output/make_delta_figs_inst_year_second.dta saved
-(24,645 missing values generated)
-(24,899 missing values generated)
-(24,847 missing values generated)
-(332 missing values generated)
+(25,496 missing values generated)
+(25,918 missing values generated)
+(25,825 missing values generated)
+(484 missing values generated)
 file ../output/figures/excluded_inst_ln_y_diff_year_second.pdf saved as PDF
     format
-(26,073 missing values generated)
-(25,408 missing values generated)
-(1,920 missing values generated)
+(27,715 missing values generated)
+(26,667 missing values generated)
+(2,684 missing values generated)
 file ../output/figures/excluded_star_inst_ln_y_diff_year_second.pdf saved as
     PDF format
-(24,645 missing values generated)
-(24,645 missing values generated)
+(25,496 missing values generated)
+(25,496 missing values generated)
 file ../output/figures/inst_ln_y_diff_year_second.pdf saved as PDF format
-(24,645 missing values generated)
-(24,645 missing values generated)
-(24,645 missing values generated)
-(24,645 missing values generated)
-(24,645 missing values generated)
-(24,645 missing values generated)
-(24,645 missing values generated)
-(24,645 missing values generated)
-(24,645 missing values generated)
-(24,645 missing values generated)
+(25,496 missing values generated)
+(25,496 missing values generated)
+(25,496 missing values generated)
+(25,496 missing values generated)
+(25,496 missing values generated)
+(25,496 missing values generated)
+(25,496 missing values generated)
+(25,496 missing values generated)
+(25,496 missing values generated)
+(25,496 missing values generated)
 file ../output/figures/star_inst_ln_y_diff_year_second.pdf saved as PDF
     format
-(24,670 missing values generated)
-(24,662 missing values generated)
-(33 missing values generated)
+(25,507 missing values generated)
+(25,502 missing values generated)
+(16 missing values generated)
 file ../output/figures/inst_prob_cns_diff_year_second.pdf saved as PDF format
-(24,670 missing values generated)
-(24,662 missing values generated)
-(33 missing values generated)
+(25,507 missing values generated)
+(25,502 missing values generated)
+(16 missing values generated)
 file ../output/figures/inst_ln_cns_y_diff_year_second.pdf saved as PDF format
-(24,648 missing values generated)
-(24,646 missing values generated)
-(3 missing values generated)
+(25,496 missing values generated)
+(25,496 missing values generated)
 file ../output/figures/inst_cns_athr_diff_year_second.pdf saved as PDF format
+(26,363 missing values generated)
+(26,231 missing values generated)
+(968 missing values generated)
+file ../output/figures/excluded_tot_diff_year_second.pdf saved as PDF format
 
-      Source |       SS           df       MS      Number of obs   =    17,031
--------------+----------------------------------   F(1, 17029)     =    799.04
-       Model |   5267.9719         1   5267.9719   Prob > F        =    0.0000
-    Residual |  112269.558    17,029  6.59284503   R-squared       =    0.0448
--------------+----------------------------------   Adj R-squared   =    0.0448
-       Total |   117537.53    17,030  6.90179271   Root MSE        =    2.5677
+      Source |       SS           df       MS      Number of obs   =    20,769
+-------------+----------------------------------   F(1, 20767)     =    990.72
+       Model |  6481.12716         1  6481.12716   Prob > F        =    0.0000
+    Residual |  135853.755    20,767  6.54180934   R-squared       =    0.0455
+-------------+----------------------------------   Adj R-squared   =    0.0455
+       Total |  142334.882    20,768  6.85356711   Root MSE        =    2.5577
 
 ------------------------------------------------------------------------------
 avg_ln_y_d~f | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
 -------------+----------------------------------------------------------------
-inst_ln_y_~f |   .7298202   .0258185    28.27   0.000     .6792133    .7804271
-       _cons |  -.2313968   .0198157   -11.68   0.000    -.2702375    -.192556
+inst_ln_y_~f |   .7457208   .0236919    31.48   0.000     .6992829    .7921588
+       _cons |  -.2531521   .0178577   -14.18   0.000    -.2881545   -.2181496
 ------------------------------------------------------------------------------
 file ../output/figures/place_effect_desc_year_second.pdf saved as PDF format
-(19,767 missing values generated)
-(21,909 missing values generated)
+(21,988 missing values generated)
+(24,277 missing values generated)
 (already sorted)
-(17,031 real changes made)
-(17,031 real changes made)
-(24,645 observations deleted)
+(20,769 real changes made)
+(20,769 real changes made)
+(25,496 observations deleted)
 (file ../temp/dest_origin_changes_year_second.dta not found)
 file ../temp/dest_origin_changes_year_second.dta saved
 (12 missing values generated)
@@ -1052,59 +1064,59 @@ life_time_~d |    258,948    .5950627    3.569291   .0000387   373.6811
 
     Result                      Number of obs
     -----------------------------------------
-    Not matched                       279,726
-        from master                   279,726  
+    Not matched                       275,988
+        from master                   275,988  
         from using                          0  
 
-    Matched                            17,031  
+    Matched                            20,769  
     -----------------------------------------
-  16,449
+  14,473
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-   num_years |     16,449    3.880297    3.377506          2         42
+   num_years |     14,473    3.852484    3.387598          2         42
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-avg_team_s~e |     16,449    3.560777    .5621779          1          4
+avg_team_s~e |     14,473     3.56868    .5599071          1          4
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-           x |     16,449    7091.142    6084.576   21.33333      24981
+           x |     14,473    7575.623     6170.85   21.33333      24981
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-           y |     16,449    .4531086     1.28548   .0003823   44.92413
+           y |     14,473    .4692649    1.275138   .0003823   44.92413
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-life_time_~d |     16,449    2.031892    9.395272   .0007646   695.1205
-  9,396
+life_time_~d |     14,473    2.119961    9.765961   .0007646   695.1205
+  11,372
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-   num_years |      9,396    4.540549    3.882214          2         41
+   num_years |     11,372    4.461221    3.790739          2         41
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-avg_team_s~e |      9,396    3.561285    .5435855          1          4
+avg_team_s~e |     11,372    3.551139    .5496622          1          4
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-           x |      9,396    8228.342    6134.526      110.5   24845.67
+           x |     11,372     7414.15    6070.106         90   24845.67
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-           y |      9,396    .5439408    1.367579   .0006782   35.77761
+           y |     11,372    .5075959    1.367349   .0006782   36.52565
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-life_time_~d |      9,396    2.615519    8.871778   .0013565   286.9858
+life_time_~d |     11,372    2.402023    8.453691   .0013565   286.9858
 
 . 
 end of do-file
 
 --------------------------------------------------------------------------------
-Makelog ended: 2025-06-17 17:10:26
+Makelog ended: 2025-08-12 22:13:40
 Working directory: /export/projects4/achandra_basicscience/analysis/science_geo/alt_mover_spec/code
 --------------------------------------------------------------------------------

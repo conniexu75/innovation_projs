@@ -1,5 +1,5 @@
 --------------------------------------------------------------------------------
-Makelog started: 2024-09-17 13:41:22
+Makelog started: 2025-06-10 01:57:36
 Working directory: /export/projects4/achandra_basicscience/analysis/science_geo/measure_wt_robustness/code
 --------------------------------------------------------------------------------
 External links successfully created!
@@ -15,7 +15,7 @@ ___/   /   /___/   /   /___/       MP—Parallel Edition
                                    800-STATA-PC        https://www.stata.com
                                    979-696-4600        stata@stata.com
 
-Stata license: Unlimited-user 4-core network, expiring 17 Nov 2024
+Stata license: Unlimited-user 4-core network, expiring 17 Nov 2025
 Serial number: 501809301897
   Licensed to: Harvard Business School
                Research Computing
@@ -65,15 +65,22 @@ not available in non-GUI version
  11. 
 .     comp_vars, samp(all_15jrnls) var1(pat_adj_wt) var2(frnt_adj_wt)
  12.     comp_vars, samp(all_15jrnls) var1(pat_adj_wt) var2(body_adj_wt)
- 13.     mat corr_var = corr_uw_if \ corr_uw_if_wt 
- 14.     mat corr_pat = corr_pat_frnt \ corr_pat_body 
- 15.     mat corr_measures = corr_var \ corr_pat
- 16.     foreach file in corr_var corr_pat corr_measures {
- 17.         matrix_to_txt, saving("../output/tables/`file'.txt") matrix(`file'
+ 13.     comp_vars, samp(all_15jrnls) var1(impact_cite_affl_wt) var2(pat_adj_wt
+> )
+ 14.     comp_vars, samp(all_15jrnls) var1(impact_cite_affl_wt) var2(frnt_adj_w
+> t)
+ 15.     comp_vars, samp(all_15jrnls) var1(impact_cite_affl_wt) var2(body_adj_w
+> t)
+ 16.     mat corr_us = corr_if_wt_pat \ corr_if_wt_frnt \ corr_if_wt_body
+ 17.     mat corr_var = corr_uw_if \ corr_uw_if_wt 
+ 18.     mat corr_pat = corr_pat_frnt \ corr_pat_body 
+ 19.     mat corr_measures = corr_var \ corr_pat
+ 20.     foreach file in corr_var corr_pat corr_measures corr_us {
+ 21.         matrix_to_txt, saving("../output/tables/`file'.txt") matrix(`file'
 > ) ///
 >           title(<tab:`file'>) format(%20.4f) replace
- 18.     }
- 19. end
+ 22.     }
+ 23. end
 
 . 
 . program comp_vars
@@ -90,7 +97,7 @@ not available in non-GUI version
  11.         if "`var`i''" == "body_adj_wt" local suf`i' "_body"
  12.     }
  13.     foreach type in  country msa_c_world inst {
- 14.         use ../external/cleaned_samps/cleaned_`samp', clear
+ 14.         use ../external/cleaned_samps/second/cleaned_`samp', clear
  15.         preserve 
  16.         gcollapse (sum) `var1' `var2', by(`type')
  17.         drop if mi(`type')
@@ -228,7 +235,7 @@ not available in non-GUI version
 (0 observations deleted)
 (note: missing values will be sorted first)
 (note: missing values will be sorted first)
-(211 missing values generated)
+(216 missing values generated)
 (0 real changes made)
 variable lab_share was str1 now str14
 (8 real changes made)
@@ -237,16 +244,16 @@ variable lab_share was str1 now str14
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share1 |        211    .4739336    3.182534   .0000887   44.53893
+      share1 |        216     .462963    3.133195   .0000444   44.32869
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share2 |        211    .4739337    3.963411   1.90e-06    56.3438
+      share2 |        216     .462963    3.885534   9.51e-07   55.84918
 file ../output/figures/country_uw_if.pdf saved as PDF format
 (1 observation deleted)
 (note: missing values will be sorted first)
 (note: missing values will be sorted first)
-(4,181 missing values generated)
+(4,877 missing values generated)
 (0 real changes made)
 variable lab_share was str1 now str36
 (10 real changes made)
@@ -255,34 +262,34 @@ variable lab_share was str1 now str36
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share1 |      4,181    .0239177    .1548372     .00009   4.170673
+      share1 |      4,877    .0205044    .1436165    .000045   4.119729
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share2 |      4,181    .0239177     .237576   1.93e-06   8.734279
+      share2 |      4,877    .0205044    .2170537   9.64e-07   8.515927
 file ../output/figures/msa_c_world_uw_if.pdf saved as PDF format
 (0 observations deleted)
 (note: missing values will be sorted first)
 (note: missing values will be sorted first)
-(20,603 missing values generated)
+(25,221 missing values generated)
 (0 real changes made)
 variable lab_share was str1 now str44
-(9 real changes made)
-(0 real changes made)
+(8 real changes made)
+(1 real change made)
 (0 real changes made)
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share1 |     20,603    .0048537    .0370178   .0000887   2.450803
+      share1 |     25,221    .0039649    .0337091   .0000444   2.521616
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share2 |     20,603    .0048537    .0555068   1.90e-06   3.479875
+      share2 |     25,221    .0039649    .0498301   9.51e-07   3.427905
 file ../output/figures/inst_uw_if.pdf saved as PDF format
 (0 observations deleted)
 (note: missing values will be sorted first)
 (note: missing values will be sorted first)
-(211 missing values generated)
+(216 missing values generated)
 (0 real changes made)
 variable lab_share was str1 now str14
 (8 real changes made)
@@ -291,52 +298,52 @@ variable lab_share was str1 now str14
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share1 |        211    .4739336    3.182534   .0000887   44.53893
+      share1 |        216     .462963    3.133195   .0000444   44.32869
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share2 |        211    .4739336    3.950297          0   56.16131
+      share2 |        216     .462963    3.866378          0   55.56513
 file ../output/figures/country_uw_if_wt.pdf saved as PDF format
 (1 observation deleted)
 (note: missing values will be sorted first)
 (note: missing values will be sorted first)
-(4,181 missing values generated)
+(4,877 missing values generated)
 (0 real changes made)
 variable lab_share was str1 now str36
-(12 real changes made)
+(11 real changes made)
 (4 real changes made)
 (0 real changes made)
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share1 |      4,181    .0239177    .1548372     .00009   4.170673
+      share1 |      4,877    .0205044    .1436165    .000045   4.119729
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share2 |      4,181    .0239177    .2651646          0   11.10004
+      share2 |      4,877    .0205044    .2402104          0   10.66959
 file ../output/figures/msa_c_world_uw_if_wt.pdf saved as PDF format
 (0 observations deleted)
 (note: missing values will be sorted first)
 (note: missing values will be sorted first)
-(20,603 missing values generated)
+(25,221 missing values generated)
 (0 real changes made)
 variable lab_share was str1 now str44
 (8 real changes made)
-(0 real changes made)
+(1 real change made)
 (0 real changes made)
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share1 |     20,603    .0048537    .0370178   .0000887   2.450803
+      share1 |     25,221    .0039649    .0337091   .0000444   2.521616
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share2 |     20,603    .0048537    .0607887          0   4.071891
+      share2 |     25,221    .0039649    .0545465          0   4.094585
 file ../output/figures/inst_uw_if_wt.pdf saved as PDF format
 (0 observations deleted)
 (note: missing values will be sorted first)
 (note: missing values will be sorted first)
-(211 missing values generated)
+(216 missing values generated)
 (0 real changes made)
 variable lab_share was str1 now str14
 (7 real changes made)
@@ -345,34 +352,34 @@ variable lab_share was str1 now str14
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share1 |        211    .4739337    4.318137          0   61.84883
+      share1 |        216     .462963    4.214206          0   61.00302
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share2 |        211    .4739337    4.223805          0   60.51251
+      share2 |        216     .462963     4.12937          0   59.79279
 file ../output/figures/country_pat_frnt.pdf saved as PDF format
 (1 observation deleted)
 (note: missing values will be sorted first)
 (note: missing values will be sorted first)
-(4,181 missing values generated)
+(4,877 missing values generated)
 (0 real changes made)
 variable lab_share was str1 now str36
-(12 real changes made)
+(11 real changes made)
 (4 real changes made)
 (0 real changes made)
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share1 |      4,181    .0239177    .2784598          0   11.90806
+      share1 |      4,877    .0205044    .2500483          0   11.47247
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share2 |      4,181    .0239177    .2756585          0    12.3841
+      share2 |      4,877    .0205044    .2469847          0   11.81459
 file ../output/figures/msa_c_world_pat_frnt.pdf saved as PDF format
 (0 observations deleted)
 (note: missing values will be sorted first)
 (note: missing values will be sorted first)
-(20,603 missing values generated)
+(25,221 missing values generated)
 (0 real changes made)
 variable lab_share was str1 now str24
 (9 real changes made)
@@ -381,16 +388,16 @@ variable lab_share was str1 now str24
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share1 |     20,603    .0048537    .0639104          0   4.274146
+      share1 |     25,221    .0039649    .0564276          0   4.138029
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share2 |     20,603    .0048537    .0616281          0   4.321991
+      share2 |     25,221    .0039649     .054277          0   4.163162
 file ../output/figures/inst_pat_frnt.pdf saved as PDF format
 (0 observations deleted)
 (note: missing values will be sorted first)
 (note: missing values will be sorted first)
-(211 missing values generated)
+(216 missing values generated)
 (0 real changes made)
 variable lab_share was str1 now str14
 (6 real changes made)
@@ -399,56 +406,219 @@ variable lab_share was str1 now str14
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share1 |        211    .4739337    4.318137          0   61.84883
+      share1 |        216     .462963    4.214206          0   61.00302
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share2 |        211    .4739337    4.393319          0   62.75117
+      share2 |        216     .462963     4.27893          0   61.76442
 file ../output/figures/country_pat_body.pdf saved as PDF format
 (1 observation deleted)
 (note: missing values will be sorted first)
 (note: missing values will be sorted first)
-(4,181 missing values generated)
+(4,877 missing values generated)
 (0 real changes made)
 variable lab_share was str1 now str36
-(13 real changes made)
+(12 real changes made)
 (4 real changes made)
 (0 real changes made)
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share1 |      4,181    .0239177    .2784598          0   11.90806
+      share1 |      4,877    .0205044    .2500483          0   11.47247
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share2 |      4,181    .0239177    .2860865          0   11.39953
+      share2 |      4,877    .0205044    .2575332          0   11.19173
 file ../output/figures/msa_c_world_pat_body.pdf saved as PDF format
 (0 observations deleted)
 (note: missing values will be sorted first)
 (note: missing values will be sorted first)
-(20,603 missing values generated)
+(25,221 missing values generated)
 (0 real changes made)
 variable lab_share was str1 now str24
-(7 real changes made)
+(8 real changes made)
 (1 real change made)
 (0 real changes made)
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share1 |     20,603    .0048537    .0639104          0   4.274146
+      share1 |     25,221    .0039649    .0564276          0   4.138029
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-      share2 |     20,603    .0048537    .0700195          0   4.202021
+      share2 |     25,221    .0039649    .0618663          0   4.130769
 file ../output/figures/inst_pat_body.pdf saved as PDF format
+(0 observations deleted)
+(note: missing values will be sorted first)
+(note: missing values will be sorted first)
+(216 missing values generated)
+(0 real changes made)
+variable lab_share was str1 now str14
+(7 real changes made)
+(0 real changes made)
+(0 real changes made)
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+      share1 |        216     .462963    3.866378          0   55.56513
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+      share2 |        216     .462963    4.214206          0   61.00302
+file ../output/figures/country_if_wt_pat.pdf saved as PDF format
+(1 observation deleted)
+(note: missing values will be sorted first)
+(note: missing values will be sorted first)
+(4,877 missing values generated)
+(0 real changes made)
+variable lab_share was str1 now str36
+(11 real changes made)
+(4 real changes made)
+(0 real changes made)
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+      share1 |      4,877    .0205044    .2402104          0   10.66959
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+      share2 |      4,877    .0205044    .2500483          0   11.47247
+file ../output/figures/msa_c_world_if_wt_pat.pdf saved as PDF format
+(0 observations deleted)
+(note: missing values will be sorted first)
+(note: missing values will be sorted first)
+(25,221 missing values generated)
+(0 real changes made)
+variable lab_share was str1 now str24
+(9 real changes made)
+(0 real changes made)
+(0 real changes made)
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+      share1 |     25,221    .0039649    .0545465          0   4.094585
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+      share2 |     25,221    .0039649    .0564276          0   4.138029
+file ../output/figures/inst_if_wt_pat.pdf saved as PDF format
+(0 observations deleted)
+(note: missing values will be sorted first)
+(note: missing values will be sorted first)
+(216 missing values generated)
+(0 real changes made)
+variable lab_share was str1 now str14
+(8 real changes made)
+(0 real changes made)
+(0 real changes made)
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+      share1 |        216     .462963    3.866378          0   55.56513
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+      share2 |        216     .462963     4.12937          0   59.79279
+file ../output/figures/country_if_wt_frnt.pdf saved as PDF format
+(1 observation deleted)
+(note: missing values will be sorted first)
+(note: missing values will be sorted first)
+(4,877 missing values generated)
+(0 real changes made)
+variable lab_share was str1 now str36
+(11 real changes made)
+(4 real changes made)
+(0 real changes made)
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+      share1 |      4,877    .0205044    .2402104          0   10.66959
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+      share2 |      4,877    .0205044    .2469847          0   11.81459
+file ../output/figures/msa_c_world_if_wt_frnt.pdf saved as PDF format
+(0 observations deleted)
+(note: missing values will be sorted first)
+(note: missing values will be sorted first)
+(25,221 missing values generated)
+(0 real changes made)
+variable lab_share was str1 now str24
+(8 real changes made)
+(0 real changes made)
+(0 real changes made)
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+      share1 |     25,221    .0039649    .0545465          0   4.094585
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+      share2 |     25,221    .0039649     .054277          0   4.163162
+file ../output/figures/inst_if_wt_frnt.pdf saved as PDF format
+(0 observations deleted)
+(note: missing values will be sorted first)
+(note: missing values will be sorted first)
+(216 missing values generated)
+(0 real changes made)
+variable lab_share was str1 now str14
+(7 real changes made)
+(0 real changes made)
+(0 real changes made)
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+      share1 |        216     .462963    3.866378          0   55.56513
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+      share2 |        216     .462963     4.27893          0   61.76442
+file ../output/figures/country_if_wt_body.pdf saved as PDF format
+(1 observation deleted)
+(note: missing values will be sorted first)
+(note: missing values will be sorted first)
+(4,877 missing values generated)
+(0 real changes made)
+variable lab_share was str1 now str36
+(12 real changes made)
+(4 real changes made)
+(0 real changes made)
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+      share1 |      4,877    .0205044    .2402104          0   10.66959
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+      share2 |      4,877    .0205044    .2575332          0   11.19173
+file ../output/figures/msa_c_world_if_wt_body.pdf saved as PDF format
+(0 observations deleted)
+(note: missing values will be sorted first)
+(note: missing values will be sorted first)
+(25,221 missing values generated)
+(0 real changes made)
+variable lab_share was str1 now str24
+(9 real changes made)
+(0 real changes made)
+(0 real changes made)
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+      share1 |     25,221    .0039649    .0545465          0   4.094585
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+      share2 |     25,221    .0039649    .0618663          0   4.130769
+file ../output/figures/inst_if_wt_body.pdf saved as PDF format
 (file ../output/tables/corr_var.txt not found)
 (file ../output/tables/corr_pat.txt not found)
 (file ../output/tables/corr_measures.txt not found)
+(file ../output/tables/corr_us.txt not found)
 
 . 
 end of do-file
 
 --------------------------------------------------------------------------------
-Makelog ended: 2024-09-17 13:43:04
+Makelog ended: 2025-06-10 02:01:26
 Working directory: /export/projects4/achandra_basicscience/analysis/science_geo/measure_wt_robustness/code
 --------------------------------------------------------------------------------

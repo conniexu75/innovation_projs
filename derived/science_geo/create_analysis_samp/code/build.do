@@ -7,7 +7,7 @@ pause on
 set seed 8975
 
 program main
-    foreach s in newfund_cns {
+    foreach s in 15jrnls newfund_cns {
         foreach t in year { 
             create_mesh_xw, time(`t') samp(`s')
             make_panel, time(`t') second(1) samp(`s') us(1) 

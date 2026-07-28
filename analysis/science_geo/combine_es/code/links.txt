@@ -1,3 +1,4 @@
 ./authors/ | /export/projects4/achandra_basicscience/analysis/science_geo/mover_analysis/temp
+./norel/ | /export/projects4/achandra_basicscience/analysis/science_geo/alt_mover_spec/temp
 
 

@@ -82,7 +82,7 @@ program get_full_mover_picture
     rename move_year year
     merge 1:1 athr_id year using ../external/consec/consec_panel, keep(3)
     rename year move_year
-    replace move_year = move_year - 3
+*    replace move_year = move_year - 3
     keep if consec == 1
     save ../temp/movers, replace
     preserve

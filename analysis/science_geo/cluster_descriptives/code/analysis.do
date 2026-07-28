@@ -47,6 +47,8 @@ program inst_desc
 
     egen clock = mlabvpos(impact_cite_affl_wt pat_affl_wt)
     replace clock = 9 if inlist(inst, "Massachusetts Institute of Technology")
+    replace clock = 2 if inlist(inst, "University of California, Berkeley")
+    replace clock = 4 if inlist(inst, "National Institutes of Health")
     qui reg impact_cite_affl_wt pat_affl_wt
     local coef : dis %3.2f _b[pat_affl_wt]
     local cons : dis %3.2f _b[_cons]
@@ -57,7 +59,7 @@ program inst_desc
     local coef : dis %3.2f _b[impact_cite_affl_wt]
     local cons : dis %3.2f _b[_cons]
     tw scatter body_affl_wt impact_cite_affl_wt if pat_affl_wt > 0, mcolor(gs13%50) msize(vsmall) xlabel(0(1000)8000, labsize(small)) ylab(0(100)600, labsize(small)) || ///
-       scatter body_affl_wt impact_cite_affl_wt if !mi(lab)& pat_affl_wt > 0 , mlabvp(clock) mcolor(ebblue) msize(vsmall)  mlabel(lab) mlabcolor(black) mlabsize(tiny) || ///
+       scatter body_affl_wt impact_cite_affl_wt if !mi(lab)& pat_affl_wt > 0 , mlabvp(clock) mcolor(ebblue) msize(vsmall)  mlabel(lab) mlabcolor(black) mlabsize(vsmall) || ///
       (function y=_b[impact_cite_affl_wt]*x+_b[_cons] , range(0 8000) lpattern(dash) lcolor(lavender)), xtitle("Institutional Output", size(small)) ytitle("Institutional Paper-to-Patent Citations", size(small)) legend(on order(- "N = `N'" ///
       "Correlation = `corr'") pos(5) ring(0) region(fcolor(none)) size(small) lwidth(none))
     graph export ../output/figures/inst_pat_output_scatter_`samp'.pdf, replace
@@ -140,14 +142,14 @@ program msa_desc
    egen clock = mlabvpos(msa_size econ_msa_size)
    replace clock = 9 if inlist(msa_lab , "New York-Newark-Jersey City, NY-NJ-PA","Boston-Cambridge-Newton, MA-NH")
    replace clock = 3 if inlist(msa_lab , "Minneapolis-St. Paul-Bloomington, MN-WI", "San Diego-Carlsbad, CA", "St. Louis, MO-IL", "Bay Area, CA", "Seattle-Tacoma-Bellevue, WA", "Washington-Arlington-Alexandria, DC-VA-MD-WV")
-    tw scatter impact_cite_affl_wt msa_size , mcolor(gs7%50) msize(vsmall) xlabel(#10, labsize(small)) ylab(#10, labsize(small)) || scatter impact_cite_affl_wt msa_size if !mi(msa_lab) , mcolor(ebblue) msize(vsmall)  mlabel(msa_lab) mlabcolor(black) mlabsize(tiny) xtitle("MSA Cluster Size", size(small)) ytitle("MSA Output", size(small))  jitter(5) legend(off)
+    tw scatter impact_cite_affl_wt msa_size , mcolor(gs7%50) msize(vsmall) xlabel(#10, labsize(small)) ylab(#10, labsize(small)) || scatter impact_cite_affl_wt msa_size if !mi(msa_lab) , mcolor(ebblue) msize(vsmall)  mlabel(msa_lab) mlabcolor(black) mlabsize(vsmall) xtitle("MSA Cluster Size", size(small)) ytitle("MSA Output", size(small))  jitter(5) legend(off)
    *graph export ../output/figures/cluster_prod_scatter_`samp'.pdf, replace
     corr msa_size econ_msa_size 
     local slope : dis %3.2f r(rho) 
     reg msa_size econ_msa_size
     local N = e(N)
     tw scatter msa_size econ_msa_size, mcolor(gs7%50) msize(vsmall) xlabel(#10, labsize(small)) ylab(#10, labsize(small)) || ///
-       scatter msa_size econ_msa_size if !mi(msa_lab) , mcolor(ebblue) mlabvp(clock) msize(vsmall)  mlabel(msa_lab) mlabcolor(black) mlabsize(tiny) || ///
+       scatter msa_size econ_msa_size if !mi(msa_lab) , mcolor(ebblue) mlabvp(clock) msize(vsmall)  mlabel(msa_lab) mlabcolor(black) mlabsize(vsmall) || ///
        (function y = _b[econ_msa_size]*x + _b[_cons], range(0 900) lpattern(dash) lcolor(lavender)), ytitle("Fundamental Science Cluster Size", size(small)) xtitle("Economics Research Cluster Size", size(small))  legend(on order (- "N (MSAs) = `N'" ///
                                                                                                                                                                               "Correlation = `slope'") pos(5) ring(0) region(fcolor(none)) size(small) lwidth(none))
     graph export ../output/figures/econ_v_ls_`samp'.pdf, replace
@@ -159,7 +161,7 @@ program msa_desc
    replace msa_lab =  msa_comb if msa_comb == "St. Louis, MO-IL" 
    replace msa_lab =  msa_comb if msa_comb == "Minneapolis-St. Paul-Bloomington, MN-WI" 
    replace msa_lab =  msa_comb if msa_comb == "Washington-Arlington-Alexandria, DC-VA-MD-WV" 
-   replace msa_lab =  msa_comb if msa_comb == "Los Angeles-Long Beach-Anaheim, CA" 
+   *replace msa_lab =  msa_comb if msa_comb == "Los Angeles-Long Beach-Anaheim, CA" 
    replace msa_lab =  msa_comb if msa_comb == "Boston-Cambridge-Newton, MA-NH" 
    replace msa_lab =  msa_comb if msa_comb == "New York-Newark-Jersey City, NY-NJ-PA" 
    replace msa_lab =  msa_comb if msa_comb == "Seattle-Tacoma-Bellevue, WA" 
@@ -174,7 +176,7 @@ program msa_desc
    qui corr body_adj_wt impact_cite_affl_wt if body_adj_wt > 0
    local corr : dis %3.2f r(rho)
    tw scatter body_adj_wt impact_cite_affl_wt  if body_adj_wt > 0, mcolor(gs13%50) msize(vsmall) xlabel(0(5000)25000, labsize(small)) ylab(0(500)2500, labsize(small)) || ///
-      scatter body_adj_wt impact_cite_affl_wt if !mi(msa_lab)& body_adj_wt > 0 , mlabvp(clock) mcolor(ebblue) msize(vsmall)  mlabel(msa_lab) mlabcolor(black) mlabsize(tiny) || ///
+      scatter body_adj_wt impact_cite_affl_wt if !mi(msa_lab)& body_adj_wt > 0 , mlabvp(clock) mcolor(ebblue) msize(vsmall)  mlabel(msa_lab) mlabcolor(black) mlabsize(vsmall) || ///
       (function y=_b[impact_cite_affl_wt]*x+_b[_cons] , range(0 25000) lpattern(dash) lcolor(lavender)), xtitle("MSA Output", size(small)) ytitle("MSA Paper-to-Patent Citations", size(small)) legend(on order(- "N (MSAs) = `N'" ///
                                                                                                                       "Corr. = `corr'") pos(5) ring(0) region(fcolor(none)) size(small))
 *   graph export ../output/figures/pat_prod_scatter_`samp'.pdf, replace
@@ -187,7 +189,7 @@ program msa_desc
    local corr : dis %3.2f r(rho)
 
    tw scatter body_affl_wt impact_cite_affl_wt if body_affl_wt > 0 , mcolor(gs13%50) msize(vsmall) xlabel(0(3000)24000, labsize(small)) ylab(0(300)1500, labsize(small)) || ///
-      scatter body_affl_wt impact_cite_affl_wt if !mi(msa_lab) & body_affl_wt > 0 , mlabvp(clock) mcolor(ebblue) msize(vsmall)  mlabel(msa_lab) mlabcolor(black) mlabsize(tiny) || ///
+      scatter body_affl_wt impact_cite_affl_wt if !mi(msa_lab) & body_affl_wt > 0 , mlabvp(clock) mcolor(ebblue) msize(vsmall)  mlabel(msa_lab) mlabcolor(black) mlabsize(vsmall) || ///
       (function y=_b[impact_cite_affl_wt]*x+_b[_cons] , range(0 24000) lpattern(dash) lcolor(lavender)), xtitle("MSA Output", size(small)) ytitle("MSA Paper-to-Patent Citations", size(small)) legend(on order(- "N (MSAs) = `N'" ///
                                                                                                                       "Corr. = `corr'") pos(5) ring(0) region(fcolor(none)) size(small))
    graph export ../output/figures/pat_cnt_prod_scatter_`samp'.pdf, replace
@@ -350,7 +352,7 @@ program regression
     replace msa_lab =  msa_comb + " " + string(${time})   if msa_comb == "Boston-Cambridge-Newton, MA-NH" & year == 1997 
     replace msa_lab =  msa_comb + " " + string(${time})   if msa_comb == "Boston-Cambridge-Newton, MA-NH" & year == 2012 
     tw scatter msa_size econ_msa_size, mcolor(gs7%50) msize(vsmall) xlabel(#10, labsize(small)) ylab(#10, labsize(small)) || ///
-       scatter msa_size econ_msa_size if !mi(msa_lab) , mcolor(ebblue) msize(vsmall)  mlabel(msa_lab) mlabcolor(black) mlabsize(tiny) || ///
+       scatter msa_size econ_msa_size if !mi(msa_lab) , mcolor(ebblue) msize(vsmall)  mlabel(msa_lab) mlabcolor(black) mlabsize(vsmall) || ///
        (function y = _b[econ_msa_size]*x + _b[_cons], range(0 1250) lpattern(dash) lcolor(lavender)), ytitle("Fundamental Science Cluster Size", size(small)) xtitle("Economics Research Cluster Size", size(small))  legend(on order (- "N (MSAs) = `N'" ///
                                                                                                                                                                               "Correlation = `slope'") pos(5) ring(0) region(fcolor(none)) size(small) lwidth(none))
     

@@ -15,13 +15,13 @@ global ln_x_name "Log Cluster Size"
 global time year 
 set maxvar 120000, perm
 program main
-    use ../external/samp/athr_panel_full_comb_year_second, clear
+/*    use ../external/samp/athr_panel_full_comb_year_second, clear
     contract inst inst_id 
     drop _freq
     save ../temp/inst_xw, replace
     foreach t in year_second {
-        forval i = 0(5)150 {
-            *add_decomp, samp(`t')  num_movers(`i')
+        forval i = 70(5)80 {
+            add_decomp, samp(`t')  num_movers(`i')
             var_decomp, samp(`t')  num_movers(`i')
             output_tables, samp(`t')  num_movers(`i')
         }
@@ -30,11 +30,17 @@ program main
     forval i = 0(5)150 {
         append using ../output/values_`i'
     }
-    save ../output/appended_values, replace
+    save ../output/appended_values, replace */
     use ../../decomp/output/horse_race, clear
     gen cat = "no shrink"
     append using ../output/appended_values
     replace cat = "eb" if mi(cat)
+    tw line corr num_movers if cat == "no shrink" , lcolor(lavender) || ///
+        scatter corr num_movers if cat == "no shrink", mcolor(lavender) || ///
+        line corr num_movers if cat == "eb" , lcolor(dkorange)  || ///
+        scatter corr num_movers if cat == "eb", mcolor(dkorange) ///
+        legend(on order(1 "Unadjusted" 3 "EB Adjusted") pos(11) ring(0) size(small) region(fcolor(none))) xtitle("Min. Number of Movers at Institution") ytitle("Corr(Author FE, Institution FE)") xlab(0(5)150, labsize(small) angle(45)) ylab(-1.3(.2).5, labsize(small))
+    graph export ../output/figures/comp_corr.pdf, replace
     tw line cov num_movers if cat == "no shrink" , lcolor(lavender) || ///
         scatter cov num_movers if cat == "no shrink", mcolor(lavender) || ///
         line cov num_movers if cat == "eb" , lcolor(dkorange)  || ///
@@ -67,7 +73,8 @@ program add_decomp
     bys inst_id: egen avg_athr_yrs = mean(athr_yrs)
     gegen inst_grp = group(inst_id)
     gegen athr_grp = group(athr_id)
-    drop if athr_cnt < `num_movers' 
+    *drop if athr_cnt < `num_movers' 
+    drop if tot_movers < `num_movers' 
     reghdfe ln_y i.inst_grp , absorb(athr_fes = athr_id year_fes = year) residual 
     predict y_hat , xbd
     replace y_hat = y_hat -  year_fes
@@ -91,7 +98,7 @@ program add_decomp
     local sigma = r(mean)
     gen beta_eb = `mean'*(se2/(se2+`sigma'))+beta*(`sigma'/(se2+`sigma'))
     keep inst_grp beta se beta_eb
-    tw hist beta, freq color(lavender%70) || hist beta_eb, freq color(dkorange%70) legend(on label(1 "Unadusted") label(2 "EB Adjusted") pos(1) ring(0)) 
+    tw hist beta, freq color(lavender%70) || hist beta_eb, freq color(dkorange%70) legend(on label(1 "Unadjusted") label(2 "EB Adjusted") pos(1) ring(0)) xtitle("Institution Effect") 
     graph export ../output/figures/eb_dist`num_movers'.pdf , replace
     save ../temp/eb_shrink`num_movers', replace
     restore
@@ -168,6 +175,7 @@ program var_decomp
     replace athr_yrs = . if athr_yr_id != 1
     bys inst_id: egen avg_athr_yrs = mean(athr_yrs)
     bys inst_id: egen tot_movers = total(athr_cnter &  mover == 1)
+    drop if tot_movers < `num_movers'
     reghdfe ln_y, absorb(inst_fes = inst_id athr_fes = athr_id year_fes = year) residual
     merge m:1 inst_id using ../temp/inst_grp_xw`num_movers',  keep(3) nogen
     merge m:1 inst_grp using ../temp/eb_shrink`num_movers',  keep(3) nogen

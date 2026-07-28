@@ -311,9 +311,9 @@ program make_dest_origin
             local N = r(N)
             local mean : dis %3.2f r(mean)
             local sd : dis %3.2f r(sd)
-            tw hist `var'_diff, frac ytitle("Share of Movers", size(vsmall)) xtitle("`type' ${`stem'_name}", size(vsmall)) color(edkblue) xlab(-4(1)4, labsize(vsmall)) ylab(, labsize(vsmall)) legend(on order(- "N (Movers) = `N'" ///
+            tw hist `var'_diff, frac ytitle("Share of Movers", size(small)) xtitle("`type' ${`stem'_name}", size(small)) color(edkblue) xlab(-4(1)4, labsize(small)) ylab(, labsize(small)) legend(on order(- "N (Movers) = `N'" ///
                                                             "Mean = `mean'" ///
-                                                            "            (`sd')") pos(1) ring(0) size(vsmall) region(fcolo(none)))
+                                                            "            (`sd')") pos(1) ring(0) size(small) region(fcolo(none)))
             graph export ../output/figures/`var'_diff_`samp'.pdf, replace
         }
     }
@@ -321,8 +321,8 @@ program make_dest_origin
     reg avg_ln_y_diff inst_ln_y_diff  
     local N = e(N)
     local coef : dis %3.2f _b[inst_ln_y_diff]
-    binscatter2 avg_ln_y_diff excluded_tot_diff,  mcolor(gs5) lcolor(ebblue) xlab(, labsize(vsmall)) ylab(, labsize(vsmall)) xtitle("Destination-Origin Difference in Log Output", size(vsmall)) ytitle("Change in Log Output after Move", size(vsmall)) legend(on order(- "N (Movers) = `N'" ///
-                                                            "Slope = `coef'") pos(5) ring(0) size(vsmall) region(fcolor(none)))
+    binscatter2 avg_ln_y_diff excluded_tot_diff,  mcolor(gs5) lcolor(ebblue) xlab(, labsize(small)) ylab(, labsize(small)) xtitle("Destination-Origin Difference in Log Output", size(small)) ytitle("Change in Log Output after Move", size(small)) legend(on order(- "N (Movers) = `N'" ///
+                                                            "Slope = `coef'") pos(5) ring(0) size(small) region(fcolor(none)))
     graph export ../output/figures/place_effect_desc_`samp'.pdf , replace
     
     gen origin_loc = msa_comb if which_place  == 1
@@ -501,11 +501,11 @@ program event_study
 *        replace ub = 1 if ub > 1
     save ../temp/es_coefs_`startyr'_`endyr'_`samp'`suf', replace
     if "`cond'" == "" {
-        tw rcap ub lb rel if rel != -1,  lcolor(ebblue%50) msize(vsmall) || scatter b rel if se !=0 | rel == -1, msize(small) mcolor(ebblue%50) xlab(-`timeframe'(1)`timeframe', labsize(vsmall)) ylab(-`ymax'(`ygap')`ymax', labsize(vsmall)) ///
+        tw rcap ub lb rel if rel != -1,  lcolor(ebblue%50) msize(vsmall) || scatter b rel if se !=0 | rel == -1, msize(small) mcolor(ebblue%50) xlab(-`timeframe'(1)`timeframe', labsize(small)) ylab(-`ymax'(`ygap')`ymax', labsize(small)) ///
           yline(0, lcolor(black) lpattern(solid)) xline(-0.5, lcolor(gs12) lpattern(dash))  ///
           legend(on order(- "N (Movers) = `num_movers'" ///
                                                             "Pre-period mean = `pre_mean'" ///
-                                                            "Post-period mean = `post_mean'") pos(5) ring(0) size(vsmall) region(fcolor(none))) xtitle("Relative Year to Move", size(vsmall)) ytitle("`yvar_name'", size(vsmall))
+                                                            "Post-period mean = `post_mean'") pos(5) ring(0) size(small) region(fcolor(none))) xtitle("Relative Year to Move", size(small)) ytitle("`yvar_name'", size(small))
         graph export ../output/figures/`fol'/es`startyr'_`endyr'_`samp'`suf'.pdf, replace
 
     }
@@ -589,11 +589,11 @@ program event_study
     *        replace ub = 1 if ub > 1
             save ../temp/es_coefs_`startyr'_`endyr'_`samp'`suf', replace
             if "`cond'" == "" {
-                tw rcap ub lb rel if rel != -1,  lcolor(ebblue%50) msize(vsmall) || scatter b rel if se !=0 | rel == -1, msize(small) mcolor(ebblue%50) xlab(-`timeframe'(1)`timeframe', labsize(vsmall)) ylab(-`ymax'(`ygap')`ymax', labsize(vsmall)) ///
+                tw rcap ub lb rel if rel != -1,  lcolor(ebblue%50) msize(vsmall) || scatter b rel if se !=0 | rel == -1, msize(small) mcolor(ebblue%50) xlab(-`timeframe'(1)`timeframe', labsize(small)) ylab(-`ymax'(`ygap')`ymax', labsize(small)) ///
                   yline(0, lcolor(black) lpattern(solid)) xline(-0.5, lcolor(gs12) lpattern(dash))  ///
                   legend(on order(- "N (Movers) = `num_movers'" ///
                                                                     "Pre-period mean = `pre_mean'" ///
-                                                                    "Post-period mean = `post_mean'") pos(5) ring(0) size(vsmall) region(fcolor(none))) xtitle("Relative Year to Move", size(vsmall)) ytitle("`yvar_name'", size(vsmall))
+                                                                    "Post-period mean = `post_mean'") pos(5) ring(0) size(small) region(fcolor(none))) xtitle("Relative Year to Move", size(small)) ytitle("`yvar_name'", size(small))
                 graph export ../output/figures/`fol'/es`startyr'_`endyr'_`samp'`suf'.pdf, replace
 
             }
@@ -635,9 +635,9 @@ program event_study
            scatter b rel if cat == "boston", mcolor(lavender%70) msize(small) || ///
            rcap ub lb rel if rel != -0.91 & cat == "not_boston",  lcolor(orange%70) msize(vsmall) || ///
            scatter b rel if cat == "not_boston", mcolor(orange%70) msymbol(smdiamond) msize(small) /// 
-           xlab(-`timeframe'(1)`timeframe', labsize(vsmall)) ylab(-`ymax'(`ygap')`ymax', labsize(vsmall)) ///
+           xlab(-`timeframe'(1)`timeframe', labsize(small)) ylab(-`ymax'(`ygap')`ymax', labsize(small)) ///
               yline(0, lcolor(black) lpattern(solid)) xline(0, lcolor(gs12) lpattern(dash))  ///
-              legend(on order(2 "Movers to Boston (N = `dest_boston_num_movers')" 4 "Movers Not to Boston  (N = `not_dest_boston_num_movers')")  pos(5) ring(0) size(vsmall) region(fcolor(none))) xtitle("Relative Year to Move", size(vsmall)) ytitle("`yvar_name'", size(vsmall))
+              legend(on order(2 "Movers to Boston (N = `dest_boston_num_movers')" 4 "Movers Not to Boston  (N = `not_dest_boston_num_movers')")  pos(5) ring(0) size(small) region(fcolor(none))) xtitle("Relative Year to Move", size(small)) ytitle("`yvar_name'", size(small))
         graph export ../output/figures/`fol'/es`startyr'_`endyr'_`samp'_citydiff`delta_suf'.pdf, replace
         
         // merge l2h h2
@@ -651,9 +651,9 @@ program event_study
            scatter b rel if cat == "l2h", mcolor(lavender%70) msize(small) || ///
            rcap ub lb rel if rel != -0.91 & cat == "h2l",  lcolor(orange%70) msize(vsmall) || ///
            scatter b rel if cat == "h2l", mcolor(orange%70) msymbol(smdiamond) msize(small) /// 
-           xlab(-`timeframe'(1)`timeframe', labsize(vsmall)) ylab(-`ymax'(`ygap')`ymax', labsize(vsmall)) ///
+           xlab(-`timeframe'(1)`timeframe', labsize(small)) ylab(-`ymax'(`ygap')`ymax', labsize(small)) ///
               yline(0, lcolor(black) lpattern(solid)) xline(0, lcolor(gs12) lpattern(dash))  ///
-              legend(on order(2 "Low to High Output Place Movers (N = `l2h_num_movers')" 4 "High to Low Output Place Movers (N = `h2l_num_movers')") pos(5) ring(0) size(vsmall) region(fcolor(none))) xtitle("Relative Year to Move", size(vsmall)) ytitle("`yvar_name'", size(vsmall))
+              legend(on order(2 "Low to High Output Place Movers (N = `l2h_num_movers')" 4 "High to Low Output Place Movers (N = `h2l_num_movers')") pos(5) ring(0) size(small) region(fcolor(none))) xtitle("Relative Year to Move", size(small)) ytitle("`yvar_name'", size(small))
         graph export ../output/figures/`fol'/es`startyr'_`endyr'_`samp'_prodchg`delta_suf'.pdf, replace
         
         // merge s2b b2s
@@ -667,9 +667,9 @@ program event_study
            scatter b rel if cat == "s2b", mcolor(lavender%70) msize(small) || ///
            rcap ub lb rel if rel != -0.91 & cat == "b2s",  lcolor(orange%70) msize(vsmall) || ///
            scatter b rel if cat == "b2s", mcolor(orange%70) msymbol(smdiamond) msize(small) /// 
-           xlab(-`timeframe'(1)`timeframe', labsize(vsmall)) ylab(-`ymax'(`ygap')`ymax', labsize(vsmall)) ///
+           xlab(-`timeframe'(1)`timeframe', labsize(small)) ylab(-`ymax'(`ygap')`ymax', labsize(small)) ///
               yline(0, lcolor(black) lpattern(solid)) xline(0, lcolor(gs12) lpattern(dash))  ///
-              legend(on order(2 "Small to Big Place Movers (N = `s2b_num_movers')" 4 "Big to Small Place Movers (N = `b2s_num_movers')") pos(5) ring(0) size(vsmall) region(fcolor(none))) xtitle("Relative Year to Move", size(vsmall)) ytitle("`yvar_name'", size(vsmall))
+              legend(on order(2 "Small to Big Place Movers (N = `s2b_num_movers')" 4 "Big to Small Place Movers (N = `b2s_num_movers')") pos(5) ring(0) size(small) region(fcolor(none))) xtitle("Relative Year to Move", size(small)) ytitle("`yvar_name'", size(small))
         graph export ../output/figures/`fol'/es`startyr'_`endyr'_`samp'_sizechg`delta_suf'.pdf, replace
         
         // merge young old
@@ -683,9 +683,9 @@ program event_study
            scatter b rel if cat == "young", mcolor(lavender%70) msize(small)|| ///
            rcap ub lb rel if rel != -0.91 & cat == "old" & ub!= lb,  lcolor(orange%70) msize(vsmall) || ///
            scatter b rel if cat == "old", mcolor(orange%70) msymbol(smdiamond) msize(small) /// 
-           xlab(-`timeframe'(1)`timeframe', labsize(vsmall)) ylab(-`ymax'(`ygap')`ymax', labsize(vsmall)) ///
+           xlab(-`timeframe'(1)`timeframe', labsize(small)) ylab(-`ymax'(`ygap')`ymax', labsize(small)) ///
               yline(0, lcolor(black) lpattern(solid)) xline(0, lcolor(gs12) lpattern(dash))  ///
-              legend(on order(2 "Movers Aged < 40 (N = `young_num_movers')" 4 "Movers Aged >= 40 (N = `old_num_movers')") pos(5) ring(0) size(vsmall) region(fcolor(none))) xtitle("Relative Year to Move", size(vsmall)) ytitle("`yvar_name'", size(vsmall))
+              legend(on order(2 "Movers Aged < 40 (N = `young_num_movers')" 4 "Movers Aged >= 40 (N = `old_num_movers')") pos(5) ring(0) size(small) region(fcolor(none))) xtitle("Relative Year to Move", size(small)) ytitle("`yvar_name'", size(small))
         graph export ../output/figures/`fol'/es`startyr'_`endyr'_`samp'_age`delta_suf'.pdf, replace
         
         // merge first and later 
@@ -699,9 +699,9 @@ program event_study
            scatter b rel if cat == "first", mcolor(lavender%70) msize(small) || ///
            rcap ub lb rel if rel != -0.91 & cat == "later",  lcolor(orange%70) msize(vsmall) || ///
            scatter b rel if cat == "later", mcolor(orange%70) msymbol(smdiamond) msize(small) /// 
-           xlab(-`timeframe'(1)`timeframe', labsize(vsmall)) ylab(-`ymax'(`ygap')`ymax', labsize(vsmall)) ///
+           xlab(-`timeframe'(1)`timeframe', labsize(small)) ylab(-`ymax'(`ygap')`ymax', labsize(small)) ///
               yline(0, lcolor(black) lpattern(solid)) xline(0, lcolor(gs12) lpattern(dash))  ///
-              legend(on order(2 "First-Time Movers (N = `first_move_num_movers')" 4 "Repeat Movers (N = `later_move_num_movers')") pos(5) ring(0) size(vsmall) region(fcolor(none))) xtitle("Relative Year to Move", size(vsmall)) ytitle("`yvar_name'", size(vsmall))
+              legend(on order(2 "First-Time Movers (N = `first_move_num_movers')" 4 "Repeat Movers (N = `later_move_num_movers')") pos(5) ring(0) size(small) region(fcolor(none))) xtitle("Relative Year to Move", size(small)) ytitle("`yvar_name'", size(small))
         graph export ../output/figures/`fol'/es`startyr'_`endyr'_`samp'_which_move`delta_suf'.pdf, replace
     }
 end

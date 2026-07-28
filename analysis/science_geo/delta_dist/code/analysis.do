@@ -26,7 +26,7 @@ program main
         local n_`v' = r(N) 
         local sd_`v' : dis %5.3f  r(sd)
     }
-    tw kdensity inst_ln_y_diff if group == 1 & inrange(inst_ln_y_diff, -4,4), lcolor(lavender) || kdensity star_inst_ln_y_diff if group == 1 & inrange(inst_ln_y_diff,-4,4), lcolor(orange)  ytitle("Share of Movers", size(vsmall)) xtitle("Destination-Origin Difference in Log Output", size(vsmall)) legend(on order(1 "Institution: N = `n_inst_ln_y_diff'; mean = `m_inst_ln_y_diff'" 2 "Institution Stars: N = `n_star_inst_ln_y_diff'; mean = `m_star_inst_ln_y_diff'") size(vsmall) ring(0) pos(1) region(fcolor(none))) xlab(-4(1)4, labsize(vsmall)) ylab(, labsize(vsmall))
+    tw kdensity inst_ln_y_diff if group == 1 & inrange(inst_ln_y_diff, -2,2), lcolor(lavender) || kdensity star_inst_ln_y_diff if group == 1 & inrange(star_inst_ln_y_diff,-2,2), lcolor(orange)  ytitle("Share of Movers", size(small)) xtitle("Destination-Origin Difference in Log Output", size(small)) legend(on order(1 "Institution: N = `n_inst_ln_y_diff'; mean = `m_inst_ln_y_diff'" 2 "Institution Stars: N = `n_star_inst_ln_y_diff'; mean = `m_star_inst_ln_y_diff'") size(vsmall) ring(0) pos(1) region(fcolor(none))) xlab(-2(1)2, labsize(small)) ylab(, labsize(small))
     graph export ../output/delta_dist.pdf, replace
 
 end

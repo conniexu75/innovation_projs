@@ -42,8 +42,7 @@ program var_decomp
     bys inst_id: egen tot_movers = total(athr_cnter &  mover == 1)
     forval i = 0(5)150 {
         preserve
-        *drop if avg_athr_yrs < 100 
-        drop if athr_cnt < `i' ///&  tot_movers < 10
+        drop if tot_movers < `i' 
 
         reghdfe ln_y , absorb(inst_fes = inst_id athr_fes = athr_id year_fes = year) residual
         hashsort inst_id inst_fes
