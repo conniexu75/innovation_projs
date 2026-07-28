@@ -1,5 +1,5 @@
 --------------------------------------------------------------------------------
-Makelog started: 2025-08-12 22:09:20
+Makelog started: 2026-07-28 14:19:55
 Working directory: /export/projects4/achandra_basicscience/analysis/science_geo/alt_mover_spec/code
 --------------------------------------------------------------------------------
 External links successfully created!
@@ -15,8 +15,8 @@ ___/   /   /___/   /   /___/       MP—Parallel Edition
                                    800-STATA-PC        https://www.stata.com
                                    979-696-4600        stata@stata.com
 
-Stata license: Unlimited-user 4-core network, expiring 17 Nov 2025
-Serial number: 501809301897
+Stata license: Unlimited-user 4-core network, expiring 17 Nov 2026
+Serial number: 501909320365
   Licensed to: Harvard Business School
                Research Computing
 
@@ -24,8 +24,7 @@ Notes:
       1. Stata is running in batch mode.
       2. Unicode is supported; see help unicode_advice.
       3. More than 2 billion observations are allowed; see help obs_advice.
-      4. Maximum number of variables is set to 5,000 but can be increased;
-          see help set_maxvar.
+      4. Maximum number of variables is set to 120,000; see help set_maxvar.
 
 . do "/export/projects4/achandra_basicscience/analysis/science_geo/alt_mover_sp
 > ec/code/analysis.do" 
@@ -64,7 +63,7 @@ not available in non-GUI version
 . 
 . program main
   1.     qui get_full_mover_picture
-  2.     local main_fes "year athr_fes = athr_id"
+  2.     local main_fes "year athr_fes = athr_id" 
   3.     local field "field year athr_fes = athr_id"
   4.     foreach t in year_second { 
   5.         di "SAMP: `t'"
@@ -400,14 +399,13 @@ not available in non-GUI version
 119.             local N = r(N)
 120.             local mean : dis %3.2f r(mean)
 121.             local sd : dis %3.2f r(sd)
-122.             tw hist `var'_diff, frac ytitle("Share of Movers", size(vsmall
-> )) xtitle("`type' ${`stem'_name}", size(vsmall)) color(edkblue) xlab(-4(1)4, 
-> labsize(vsmall)) ylab(, labsize(vsmall)) legend(on order(- "N (Movers) = `N'"
->  ///
+122.             tw hist `var'_diff, frac ytitle("Share of Movers", size(small)
+> ) xtitle("`type' ${`stem'_name}", size(small)) color(edkblue) xlab(-4(1)4, la
+> bsize(small)) ylab(, labsize(small)) legend(on order(- "N (Movers) = `N'" ///
 >                                                             "Mean = `mean'" /
 > //
 >                                                             "            (`sd
-> ')") pos(1) ring(0) size(vsmall) region(fcolo(none)))
+> ')") pos(1) ring(0) size(small) region(fcolo(none)))
 123.             graph export ../output/figures/`var'_diff_`samp'.pdf, replace
 124.         }
 125.     }
@@ -416,11 +414,11 @@ not available in non-GUI version
 127.     local N = e(N)
 128.     local coef : dis %3.2f _b[inst_ln_y_diff]
 129.     binscatter2 avg_ln_y_diff excluded_tot_diff,  mcolor(gs5) lcolor(ebblu
-> e) xlab(, labsize(vsmall)) ylab(, labsize(vsmall)) xtitle("Destination-Origin
->  Difference in Log Output", size(vsmall)) ytitle("Change in Log Output after 
-> Move", size(vsmall)) legend(on order(- "N (Movers) = `N'" ///
+> e) xlab(, labsize(small)) ylab(, labsize(small)) xtitle("Destination-Origin D
+> ifference in Log Output", size(small)) ytitle("Change in Log Output after Mov
+> e", size(small)) legend(on order(- "N (Movers) = `N'" ///
 >                                                             "Slope = `coef'")
->  pos(5) ring(0) size(vsmall) region(fcolor(none)))
+>  pos(5) ring(0) size(small) region(fcolor(none)))
 130.     graph export ../output/figures/place_effect_desc_`samp'.pdf , replace
 131.     
 .     gen origin_loc = msa_comb if which_place  == 1
@@ -619,16 +617,16 @@ not available in non-GUI version
 129.     if "`cond'" == "" {
 130.         tw rcap ub lb rel if rel != -1,  lcolor(ebblue%50) msize(vsmall) |
 > | scatter b rel if se !=0 | rel == -1, msize(small) mcolor(ebblue%50) xlab(-`
-> timeframe'(1)`timeframe', labsize(vsmall)) ylab(-`ymax'(`ygap')`ymax', labsiz
-> e(vsmall)) ///
+> timeframe'(1)`timeframe', labsize(small)) ylab(-`ymax'(`ygap')`ymax', labsize
+> (small)) ///
 >           yline(0, lcolor(black) lpattern(solid)) xline(-0.5, lcolor(gs12) lp
 > attern(dash))  ///
 >           legend(on order(- "N (Movers) = `num_movers'" ///
 >                                                             "Pre-period mean 
 > = `pre_mean'" ///
 >                                                             "Post-period mean
->  = `post_mean'") pos(5) ring(0) size(vsmall) region(fcolor(none))) xtitle("Re
-> lative Year to Move", size(vsmall)) ytitle("`yvar_name'", size(vsmall))
+>  = `post_mean'") pos(5) ring(0) size(small) region(fcolor(none))) xtitle("Rel
+> ative Year to Move", size(small)) ytitle("`yvar_name'", size(small))
 131.         graph export ../output/figures/`fol'/es`startyr'_`endyr'_`samp'`su
 > f'.pdf, replace
 132. 
@@ -720,17 +718,16 @@ not available in non-GUI version
 209.             if "`cond'" == "" {
 210.                 tw rcap ub lb rel if rel != -1,  lcolor(ebblue%50) msize(v
 > small) || scatter b rel if se !=0 | rel == -1, msize(small) mcolor(ebblue%50)
->  xlab(-`timeframe'(1)`timeframe', labsize(vsmall)) ylab(-`ymax'(`ygap')`ymax'
-> , labsize(vsmall)) ///
+>  xlab(-`timeframe'(1)`timeframe', labsize(small)) ylab(-`ymax'(`ygap')`ymax',
+>  labsize(small)) ///
 >                   yline(0, lcolor(black) lpattern(solid)) xline(-0.5, lcolor(
 > gs12) lpattern(dash))  ///
 >                   legend(on order(- "N (Movers) = `num_movers'" ///
 >                                                                     "Pre-peri
 > od mean = `pre_mean'" ///
 >                                                                     "Post-per
-> iod mean = `post_mean'") pos(5) ring(0) size(vsmall) region(fcolor(none))) xt
-> itle("Relative Year to Move", size(vsmall)) ytitle("`yvar_name'", size(vsmall
-> ))
+> iod mean = `post_mean'") pos(5) ring(0) size(small) region(fcolor(none))) xti
+> tle("Relative Year to Move", size(small)) ytitle("`yvar_name'", size(small))
 211.                 graph export ../output/figures/`fol'/es`startyr'_`endyr'_`
 > samp'`suf'.pdf, replace
 212. 
@@ -779,14 +776,14 @@ not available in non-GUI version
 > ge%70) msize(vsmall) || ///
 >            scatter b rel if cat == "not_boston", mcolor(orange%70) msymbol(sm
 > diamond) msize(small) /// 
->            xlab(-`timeframe'(1)`timeframe', labsize(vsmall)) ylab(-`ymax'(`yg
-> ap')`ymax', labsize(vsmall)) ///
+>            xlab(-`timeframe'(1)`timeframe', labsize(small)) ylab(-`ymax'(`yga
+> p')`ymax', labsize(small)) ///
 >               yline(0, lcolor(black) lpattern(solid)) xline(0, lcolor(gs12) l
 > pattern(dash))  ///
 >               legend(on order(2 "Movers to Boston (N = `dest_boston_num_mover
 > s')" 4 "Movers Not to Boston  (N = `not_dest_boston_num_movers')")  pos(5) ri
-> ng(0) size(vsmall) region(fcolor(none))) xtitle("Relative Year to Move", size
-> (vsmall)) ytitle("`yvar_name'", size(vsmall))
+> ng(0) size(small) region(fcolor(none))) xtitle("Relative Year to Move", size(
+> small)) ytitle("`yvar_name'", size(small))
 246.         graph export ../output/figures/`fol'/es`startyr'_`endyr'_`samp'_ci
 > tydiff`delta_suf'.pdf, replace
 247.         
@@ -806,14 +803,14 @@ not available in non-GUI version
 > msize(vsmall) || ///
 >            scatter b rel if cat == "h2l", mcolor(orange%70) msymbol(smdiamond
 > ) msize(small) /// 
->            xlab(-`timeframe'(1)`timeframe', labsize(vsmall)) ylab(-`ymax'(`yg
-> ap')`ymax', labsize(vsmall)) ///
+>            xlab(-`timeframe'(1)`timeframe', labsize(small)) ylab(-`ymax'(`yga
+> p')`ymax', labsize(small)) ///
 >               yline(0, lcolor(black) lpattern(solid)) xline(0, lcolor(gs12) l
 > pattern(dash))  ///
 >               legend(on order(2 "Low to High Output Place Movers (N = `l2h_nu
 > m_movers')" 4 "High to Low Output Place Movers (N = `h2l_num_movers')") pos(5
-> ) ring(0) size(vsmall) region(fcolor(none))) xtitle("Relative Year to Move", 
-> size(vsmall)) ytitle("`yvar_name'", size(vsmall))
+> ) ring(0) size(small) region(fcolor(none))) xtitle("Relative Year to Move", s
+> ize(small)) ytitle("`yvar_name'", size(small))
 254.         graph export ../output/figures/`fol'/es`startyr'_`endyr'_`samp'_pr
 > odchg`delta_suf'.pdf, replace
 255.         
@@ -833,14 +830,14 @@ not available in non-GUI version
 > msize(vsmall) || ///
 >            scatter b rel if cat == "b2s", mcolor(orange%70) msymbol(smdiamond
 > ) msize(small) /// 
->            xlab(-`timeframe'(1)`timeframe', labsize(vsmall)) ylab(-`ymax'(`yg
-> ap')`ymax', labsize(vsmall)) ///
+>            xlab(-`timeframe'(1)`timeframe', labsize(small)) ylab(-`ymax'(`yga
+> p')`ymax', labsize(small)) ///
 >               yline(0, lcolor(black) lpattern(solid)) xline(0, lcolor(gs12) l
 > pattern(dash))  ///
 >               legend(on order(2 "Small to Big Place Movers (N = `s2b_num_move
 > rs')" 4 "Big to Small Place Movers (N = `b2s_num_movers')") pos(5) ring(0) si
-> ze(vsmall) region(fcolor(none))) xtitle("Relative Year to Move", size(vsmall)
-> ) ytitle("`yvar_name'", size(vsmall))
+> ze(small) region(fcolor(none))) xtitle("Relative Year to Move", size(small)) 
+> ytitle("`yvar_name'", size(small))
 262.         graph export ../output/figures/`fol'/es`startyr'_`endyr'_`samp'_si
 > zechg`delta_suf'.pdf, replace
 263.         
@@ -860,14 +857,14 @@ not available in non-GUI version
 > range%70) msize(vsmall) || ///
 >            scatter b rel if cat == "old", mcolor(orange%70) msymbol(smdiamond
 > ) msize(small) /// 
->            xlab(-`timeframe'(1)`timeframe', labsize(vsmall)) ylab(-`ymax'(`yg
-> ap')`ymax', labsize(vsmall)) ///
+>            xlab(-`timeframe'(1)`timeframe', labsize(small)) ylab(-`ymax'(`yga
+> p')`ymax', labsize(small)) ///
 >               yline(0, lcolor(black) lpattern(solid)) xline(0, lcolor(gs12) l
 > pattern(dash))  ///
 >               legend(on order(2 "Movers Aged < 40 (N = `young_num_movers')" 4
->  "Movers Aged >= 40 (N = `old_num_movers')") pos(5) ring(0) size(vsmall) regi
-> on(fcolor(none))) xtitle("Relative Year to Move", size(vsmall)) ytitle("`yvar
-> _name'", size(vsmall))
+>  "Movers Aged >= 40 (N = `old_num_movers')") pos(5) ring(0) size(small) regio
+> n(fcolor(none))) xtitle("Relative Year to Move", size(small)) ytitle("`yvar_n
+> ame'", size(small))
 270.         graph export ../output/figures/`fol'/es`startyr'_`endyr'_`samp'_ag
 > e`delta_suf'.pdf, replace
 271.         
@@ -887,14 +884,14 @@ not available in non-GUI version
 > ) msize(vsmall) || ///
 >            scatter b rel if cat == "later", mcolor(orange%70) msymbol(smdiamo
 > nd) msize(small) /// 
->            xlab(-`timeframe'(1)`timeframe', labsize(vsmall)) ylab(-`ymax'(`yg
-> ap')`ymax', labsize(vsmall)) ///
+>            xlab(-`timeframe'(1)`timeframe', labsize(small)) ylab(-`ymax'(`yga
+> p')`ymax', labsize(small)) ///
 >               yline(0, lcolor(black) lpattern(solid)) xline(0, lcolor(gs12) l
 > pattern(dash))  ///
 >               legend(on order(2 "First-Time Movers (N = `first_move_num_mover
-> s')" 4 "Repeat Movers (N = `later_move_num_movers')") pos(5) ring(0) size(vsm
-> all) region(fcolor(none))) xtitle("Relative Year to Move", size(vsmall)) ytit
-> le("`yvar_name'", size(vsmall))
+> s')" 4 "Repeat Movers (N = `later_move_num_movers')") pos(5) ring(0) size(sma
+> ll) region(fcolor(none))) xtitle("Relative Year to Move", size(small)) ytitle
+> ("`yvar_name'", size(small))
 278.         graph export ../output/figures/`fol'/es`startyr'_`endyr'_`samp'_wh
 > ich_move`delta_suf'.pdf, replace
 279.     }
@@ -905,13 +902,16 @@ not available in non-GUI version
 . main
 SAMP: year_second
 (9,074 observations deleted)
-(398,410 missing values generated)
+(3,719 missing values generated)
+(398,912 missing values generated)
 (12 missing values generated)
 (35,570 real changes made)
-(326,105 missing values generated)
-(454,172 missing values generated)
+(326,831 missing values generated)
+(437 missing values generated)
+(454,700 missing values generated)
 (485,757 real changes made, 485,757 to missing)
-(454,172 missing values generated)
+(3,719 missing values generated)
+(454,700 missing values generated)
 (9,237 observations deleted)
 (33,381 observations deleted)
 (147 observations deleted)
@@ -920,9 +920,11 @@ file ../temp/inst_year_year_second_collapsed.dta saved
 (1 real change made, 1 to missing)
 (file ../temp/inst_year_second_collapsed.dta not found)
 file ../temp/inst_year_second_collapsed.dta saved
-(486,164 missing values generated)
+(63 missing values generated)
+(486,370 missing values generated)
 (513,040 real changes made, 513,040 to missing)
-(486,164 missing values generated)
+(3,719 missing values generated)
+(486,370 missing values generated)
 (327 observations deleted)
 (3,852 observations deleted)
 (0 observations deleted)
@@ -937,8 +939,11 @@ file ../temp/msa_year_second_collapsed.dta saved
     Not matched                             0
     Matched                           106,490  
     -----------------------------------------
+(377 missing values generated)
+(98 missing values generated)
 (file ../output/stars_inst_id_year_second.dta not found)
 file ../output/stars_inst_id_year_second.dta saved
+(184 missing values generated)
 (note: missing values will be sorted first)
 
 Duplicates in terms of athr_id which_place
@@ -952,14 +957,14 @@ Duplicates in terms of athr_id which_place
     Not matched                             0
     Matched                            46,265  
     -----------------------------------------
-(484 missing values generated)
-(7,034 missing values generated)
-(484 missing values generated)
-(42,139 missing values generated)
-(39,455 real changes made)
-(484 missing values generated)
-(42,139 missing values generated)
-(39,455 real changes made)
+(745 missing values generated)
+(7,140 missing values generated)
+(745 missing values generated)
+(42,114 missing values generated)
+(39,232 real changes made)
+(745 missing values generated)
+(42,114 missing values generated)
+(39,232 real changes made)
 
     Result                      Number of obs
     -----------------------------------------
@@ -972,18 +977,18 @@ Duplicates in terms of athr_id which_place
     Not matched                             0
     Matched                            46,265  
     -----------------------------------------
-(46,265 real changes made, 968 to missing)
+(46,265 real changes made, 963 to missing)
 (file ../output/make_delta_figs_inst_year_second.dta not found)
 file ../output/make_delta_figs_inst_year_second.dta saved
-(25,496 missing values generated)
-(25,918 missing values generated)
-(25,825 missing values generated)
-(484 missing values generated)
+(25,618 missing values generated)
+(26,153 missing values generated)
+(26,042 missing values generated)
+(745 missing values generated)
 file ../output/figures/excluded_inst_ln_y_diff_year_second.pdf saved as PDF
     format
-(27,715 missing values generated)
-(26,667 missing values generated)
-(2,684 missing values generated)
+(27,898 missing values generated)
+(26,856 missing values generated)
+(2,882 missing values generated)
 file ../output/figures/excluded_star_inst_ln_y_diff_year_second.pdf saved as
     PDF format
 (25,496 missing values generated)
@@ -1012,23 +1017,23 @@ file ../output/figures/inst_ln_cns_y_diff_year_second.pdf saved as PDF format
 (25,496 missing values generated)
 (25,496 missing values generated)
 file ../output/figures/inst_cns_athr_diff_year_second.pdf saved as PDF format
-(26,363 missing values generated)
-(26,231 missing values generated)
-(968 missing values generated)
+(26,357 missing values generated)
+(26,225 missing values generated)
+(963 missing values generated)
 file ../output/figures/excluded_tot_diff_year_second.pdf saved as PDF format
 
-      Source |       SS           df       MS      Number of obs   =    20,769
--------------+----------------------------------   F(1, 20767)     =    990.72
-       Model |  6481.12716         1  6481.12716   Prob > F        =    0.0000
-    Residual |  135853.755    20,767  6.54180934   R-squared       =    0.0455
--------------+----------------------------------   Adj R-squared   =    0.0455
-       Total |  142334.882    20,768  6.85356711   Root MSE        =    2.5577
+      Source |       SS           df       MS      Number of obs   =    20,647
+-------------+----------------------------------   F(1, 20645)     =    995.66
+       Model |  6613.36761         1  6613.36761   Prob > F        =    0.0000
+    Residual |  137128.171    20,645  6.64219769   R-squared       =    0.0460
+-------------+----------------------------------   Adj R-squared   =    0.0460
+       Total |  143741.539    20,646  6.96219795   Root MSE        =    2.5772
 
 ------------------------------------------------------------------------------
 avg_ln_y_d~f | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
 -------------+----------------------------------------------------------------
-inst_ln_y_~f |   .7457208   .0236919    31.48   0.000     .6992829    .7921588
-       _cons |  -.2531521   .0178577   -14.18   0.000    -.2881545   -.2181496
+inst_ln_y_~f |   .7470249   .0236744    31.55   0.000     .7006211    .7934287
+       _cons |  -.2883528    .018048   -15.98   0.000    -.3237284   -.2529773
 ------------------------------------------------------------------------------
 file ../output/figures/place_effect_desc_year_second.pdf saved as PDF format
 (21,988 missing values generated)
@@ -1036,9 +1041,10 @@ file ../output/figures/place_effect_desc_year_second.pdf saved as PDF format
 (already sorted)
 (20,769 real changes made)
 (20,769 real changes made)
-(25,496 observations deleted)
+(25,618 observations deleted)
 (file ../temp/dest_origin_changes_year_second.dta not found)
 file ../temp/dest_origin_changes_year_second.dta saved
+(3,728 missing values generated)
 (12 missing values generated)
   37,809
 
@@ -1056,67 +1062,67 @@ avg_team_s~e |    258,948    3.632152    .6720903          1          4
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-           y |    258,948    .3766321    2.157838   .0000387   287.1186
+           y |    258,948    .3749215    2.135656          0   290.1974
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-life_time_~d |    258,948    .5950627    3.569291   .0000387   373.6811
+life_time_~d |    258,948     .593849    3.535395          0   380.0839
 
     Result                      Number of obs
     -----------------------------------------
-    Not matched                       275,988
-        from master                   275,988  
+    Not matched                       276,110
+        from master                   276,110  
         from using                          0  
 
-    Matched                            20,769  
+    Matched                            20,647  
     -----------------------------------------
-  14,473
+  14,541
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-   num_years |     14,473    3.852484    3.387598          2         42
+   num_years |     14,541    3.845265    3.372351          2         42
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-avg_team_s~e |     14,473     3.56868    .5599071          1          4
+avg_team_s~e |     14,541    3.568073    .5605416          1          4
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-           x |     14,473    7575.623     6170.85   21.33333      24981
+           x |     14,541    7571.819    6166.753   21.33333      24981
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-           y |     14,473    .4692649    1.275138   .0003823   44.92413
+           y |     14,541    .4700406    1.285029          0   45.73595
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-life_time_~d |     14,473    2.119961    9.765961   .0007646   695.1205
-  11,372
+life_time_~d |     14,541    2.130375    9.928478          0   692.8676
+  11,304
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-   num_years |     11,372    4.461221    3.790739          2         41
+   num_years |     11,304    4.474168    3.808664          2         41
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-avg_team_s~e |     11,372    3.551139    .5496622          1          4
+avg_team_s~e |     11,304    3.551814    .5487898          1          4
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-           x |     11,372     7414.15    6070.106         90   24845.67
+           x |     11,304    7418.071    6074.964         90   24845.67
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-           y |     11,372    .5075959    1.367349   .0006782   36.52565
+           y |     11,304    .5131854     1.37455   .0006381   38.45161
 
     Variable |        Obs        Mean    Std. dev.       Min        Max
 -------------+---------------------------------------------------------
-life_time_~d |     11,372    2.402023    8.453691   .0013565   286.9858
+life_time_~d |     11,304     2.43061    8.308318   .0012762   286.0753
 
 . 
 end of do-file
 
 --------------------------------------------------------------------------------
-Makelog ended: 2025-08-12 22:13:40
+Makelog ended: 2026-07-28 14:22:00
 Working directory: /export/projects4/achandra_basicscience/analysis/science_geo/alt_mover_spec/code
 --------------------------------------------------------------------------------

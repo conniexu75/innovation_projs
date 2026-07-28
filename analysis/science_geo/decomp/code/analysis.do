@@ -476,7 +476,7 @@ tw (rcap hi lo grp if spec == 3, color(ebblue%60)) ///
    (connected slope grp if spec == 3, color(ebblue)), ///
    legend(off) ///
    xtitle("Scientist talent group (1=low, 5=high)", size(small)) ///
-   ytitle("Return to institutional rank", size(small)) xlabel(1/5)
+   ytitle("Return to institution quality group", size(small)) xlabel(1/5)
 graph export ../output/figures/match_slopes_`samp'.pdf, replace
 restore
 
@@ -588,6 +588,11 @@ forvalues g = 1/5 {
 }
 test 1.sgrp#c.igrp = 2.sgrp#c.igrp = 3.sgrp#c.igrp = 4.sgrp#c.igrp = 5.sgrp#c.igrp
 local peq1 = r(p)
+preserve
+qui keep if e(sample) & mover == 1
+qui gunique athr_id
+local nm1 = r(unique)
+restore
 
 reghdfe ln_y ibn.sgrp_m#c.igrp_s if mover==1, absorb(year sgrp_m) cluster(inst_id)
 local n2 = e(N)
@@ -597,6 +602,11 @@ forvalues g = 1/5 {
 }
 test 1.sgrp_m#c.igrp_s = 2.sgrp_m#c.igrp_s = 3.sgrp_m#c.igrp_s = 4.sgrp_m#c.igrp_s = 5.sgrp_m#c.igrp_s
 local peq2 = r(p)
+preserve
+qui keep if e(sample) & mover == 1
+qui gunique athr_id
+local nm2 = r(unique)
+restore
 
 reghdfe ln_y ibn.sgrp#c.igrp, absorb(athr_id year) cluster(inst_id)
 local n3 = e(N)
@@ -606,6 +616,11 @@ forvalues g = 1/5 {
 }
 test 1.sgrp#c.igrp = 2.sgrp#c.igrp = 3.sgrp#c.igrp = 4.sgrp#c.igrp = 5.sgrp#c.igrp
 local peq3 = r(p)
+preserve
+qui keep if e(sample) & mover == 1
+qui gunique athr_id
+local nm3 = r(unique)
+restore
 
 matrix colnames PA = "Grouped" "SE" "CCE" "SE" "IndFE" "SE"
 matrix rownames PA = "Group_1" "Group_2" "Group_3" "Group_4" "Group_5"
@@ -616,6 +631,7 @@ matrix list PA, format(%9.4f)
 di ""
 di "Equality p:  Grouped=" %6.4f `peq1' "  CCE=" %6.4f `peq2' "  IndFE=" %6.4f `peq3'
 di "N:           Grouped=" %9.0f `n1' "  CCE=" %9.0f `n2' "  IndFE=" %9.0f `n3'
+di "Movers:      Grouped=" %9.0f `nm1' "  CCE=" %9.0f `nm2' "  IndFE=" %9.0f `nm3'
 
 reghdfe ln_y i.sgrp i.igrp, absorb(year)
 local r2a1 = e(r2)
@@ -634,6 +650,71 @@ di ""
 di "R2 additive: Grouped=" %6.4f `r2a1' "  CCE=" %6.4f `r2a2' "  IndFE=" %6.4f `r2a3'
 di "R2 interact: Grouped=" %6.4f `r2f1' "  CCE=" %6.4f `r2f2' "  IndFE=" %6.4f `r2f3'
 di "R2 gain:     Grouped=" %6.4f `r2f1'-`r2a1' "  CCE=" %6.4f `r2f2'-`r2a2' "  IndFE=" %6.4f `r2f3'-`r2a3'
+
+*** SECTION 5b: LATEX TABLE ***
+
+local lab1 "Group 1 (lowest talent)"
+local lab2 "Group 2"
+local lab3 "Group 3"
+local lab4 "Group 4"
+local lab5 "Group 5 (highest talent)"
+cap file close fh
+file open fh using ../output/tables/match_slopes_`samp'.tex, write replace
+file write fh "\begin{table}[H]" _n
+file write fh "\centering" _n
+file write fh "\scriptsize" _n
+file write fh "\setlength{\tabcolsep}{8pt}" _n
+file write fh "\caption{Returns to Institutional Quality by Scientist Talent Group}" _n
+file write fh "\label{tab:match_slopes}" _n
+file write fh "\begin{singlespace}" _n
+file write fh "\begin{tabular}{@{}lccc@{}}" _n
+file write fh "\toprule" _n
+file write fh " & Grouped & Movers (CCE) & Individual FE \\" _n
+file write fh "\midrule" _n
+forvalues g = 1/5 {
+    local brow ""
+    local serow ""
+    forvalues col = 1/3 {
+        local c = 2*`col' - 1
+        local b : di %6.3f PA[`g', `c']
+        local s : di %6.3f PA[`g', `c'+1]
+        local brow "`brow' & `=strtrim("`b'")'"
+        local serow "`serow' & (`=strtrim("`s'")')"
+    }
+    file write fh "`lab`g''`brow' \\" _n
+    file write fh "`serow' \\" _n
+}
+file write fh "\midrule" _n
+local prow ""
+local r2arow ""
+local r2frow ""
+local nrow ""
+forvalues col = 1/3 {
+    if `peq`col'' < 0.001 {
+        local pfmt "$<$0.001"
+    }
+    else {
+        local pfmt : di %5.3f `peq`col''
+        local pfmt = strtrim("`pfmt'")
+    }
+    local prow "`prow' & `pfmt'"
+    local r2afmt : di %6.4f `r2a`col''
+    local r2arow "`r2arow' & `=strtrim("`r2afmt'")'"
+    local r2ffmt : di %6.4f `r2f`col''
+    local r2frow "`r2frow' & `=strtrim("`r2ffmt'")'"
+    local nfmt : di %12.0fc `nm`col''
+    local nrow "`nrow' & `=strtrim("`nfmt'")'"
+}
+file write fh "Equality of slopes (\$p\$-value)`prow' \\" _n
+file write fh "\$R^2\$ (additive model)`r2arow' \\" _n
+file write fh "\$R^2\$ (with interactions)`r2frow' \\" _n
+file write fh "Movers`nrow' \\" _n
+file write fh "\bottomrule" _n
+file write fh "\end{tabular}" _n
+file write fh "\end{singlespace}" _n
+file write fh "\fnote{Notes: Each column reports talent-group-specific linear slopes of log productivity in institution quality group, estimated in one step with standard errors clustered by institution in parentheses. Scientist talent groups and institution quality groups are formed by \$k\$-means (\$k=5\$) on scientist- and institution-level mean log productivity residualized of year effects. Column 1 absorbs talent-group and year fixed effects on the full sample. Column 2 restricts to movers, with talent groups re-estimated among movers and institution quality groups defined from stayers only. Column 3 absorbs scientist and year fixed effects. The \$R^2\$ rows compare an additive model in talent-group and institution-group indicators with the fully interacted model, holding the same fixed effects as the corresponding column. Movers counts the distinct moving scientists in each column's estimation sample.}" _n
+file write fh "\end{table}" _n
+file close fh
 
 di ""
 di "========== PANEL B: VARIANCE DECOMPOSITION =========="
