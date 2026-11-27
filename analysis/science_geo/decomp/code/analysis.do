@@ -19,11 +19,11 @@ program main
     drop _freq
     save ../temp/inst_xw, replace
     foreach t in year_second {
-        *clustering, samp(`t')
-        *additive_decomp, samp(`t') 
-        *var_decomp, samp(`t') 
+        clustering, samp(`t')
+        additive_decomp, samp(`t') 
+        var_decomp, samp(`t') 
         match_effects, samp(`t')
-        *output_tables, samp(`t') 
+        output_tables, samp(`t') 
     }
 end
 program clustering

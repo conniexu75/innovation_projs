@@ -35,7 +35,7 @@ program get_full_mover_picture
     bys athr_id (year): gen which_place = sum(place_count)
     by athr_id: gen athr_counter =  _n == 1
     bys athr_id (year) : gen move_year = year if place_count == 1  & _n != 1 & year[_n-1] == year-1
-    replace move_year = move_year - 3
+*    replace move_year = move_year - 3
     bys athr_id : egen first_pub_yr  = min(year)
     bys athr_id : egen last_pub_yr  = max(year)
     gcontract athr_id  move_year  num_moves first_pub_yr last_pub_yr

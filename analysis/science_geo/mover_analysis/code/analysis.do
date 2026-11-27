@@ -16,10 +16,10 @@ global ln_x_name "Log Cluster Size"
 global time year 
 
 program main
-    qui get_full_mover_picture
+*    qui get_full_mover_picture
     local main_fes "year athr_fes = athr_id"
     local field "field year athr_fes = athr_id"
-    import delimited using ../external/rd/herd_2010_2022, clear
+/*    import delimited using ../external/rd/herd_2010_2022, clear
     merge 1:1 inst_id using ../external/xw/inst_names, assert(2 3) keep(3) nogen
     drop _freq
     merge 1:1 inst_id using ../external/xw/herd_oa_xw, assert(1 2 3) keep(3) nogen
@@ -29,20 +29,21 @@ program main
     replace nonfed_ls_fund = 0 if mi(nonfed_ls_fund)
     gen tot_ls = fed_ls_fund + nonfed_ls_fund
     gcollapse (mean) tot_ls fed_ls_fund nonfed_ls_fund, by(inst_id)
-    save ../temp/merged_data, replace
+    save ../temp/merged_data, replace*/
 
     foreach t in year_second year year_firstlast { 
         di "SAMP: `t'"
-        cns_Output, samp(`t')
+/*        cns_Output, samp(`t')
         qui make_movers, samp(`t')
         sum_stats, samp(`t')
         make_dest_origin, samp(`t')
-        qui output_tables, samp(`t')
-        event_study, samp(`t') timeframe(10) ymax(1) ygap(0.1) delta(excluded_inst_ln_y_diff) fes(`main_fes') fol(main) het_analysis(1)
-        event_study, samp(`t') timeframe(10) ymax(1) ygap(0.1) delta(excluded_inst_ln_y_diff) fes(`field') fol(field)  het_analysis(1)
-        event_study, samp(`t') timeframe(10) startyr(1945) endyr(1969) delta(excluded_inst_ln_y_diff) ymax(1) ygap(0.1) fes(`main_fes') fol(main)
-        event_study, samp(`t') timeframe(10) startyr(1970) endyr(1994) delta(excluded_inst_ln_y_diff) ymax(1) ygap(0.1) fes(`main_fes') fol(main)
-        event_study, samp(`t') timeframe(10) startyr(1995) endyr(2023) delta(excluded_inst_ln_y_diff) ymax(1) ygap(0.1) fes(`main_fes') fol(main)
+        qui output_tables, samp(`t')*/
+*        event_study, samp(`t') timeframe(10) ymax(1) ygap(0.1) delta(excluded_inst_ln_y_diff) fes(`main_fes') fol(main) het_analysis(1)
+*        event_study, samp(`t') timeframe(10) ymax(1) ygap(0.1) delta(excluded_inst_ln_y_diff) fes(`field') fol(field)  het_analysis(1)
+        event_study, samp(`t') timeframe(10) startyr(1945) endyr(1994) delta(excluded_inst_ln_y_diff) ymax(1) ygap(0.1) fes(`main_fes') fol(main)
+        event_study, samp(`t') timeframe(10) startyr(1985) endyr(2004) delta(excluded_inst_ln_y_diff) ymax(1) ygap(0.1) fes(`main_fes') fol(main)
+        event_study, samp(`t') timeframe(10) startyr(2005) endyr(2023) delta(excluded_inst_ln_y_diff) ymax(1) ygap(0.1) fes(`main_fes') fol(main)
+        stop
         event_study, samp(`t') timeframe(10) ymax(1) ygap(0.1) delta(excluded_inst_ln_y_diff) yvar(unique_coathrs) fes(`main_fes') fol(main) het_analysis(0)
         event_study, samp(`t') timeframe(10) ymax(1) ygap(0.1) delta(star_inst_ln_y_diff) fes(`main_fes') fol(main)
         event_study, samp(`t') timeframe(10) ymax(1) ygap(0.1) delta(excluded_inst_ln_nocite_diff) yvar(ln_nocite) fes(`main_fes') fol(main) het_analysis(0)

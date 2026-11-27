@@ -27,7 +27,7 @@ replace rel = rel + 0.09 if cat == "all"
      scatter b rel if cat == "all", mcolor(orange%70) msymbol(smdiamond) msize(small) ///
      xlab(-10(1)10, labsize(small)) ylab(-1(.1)1, labsize(small)) ///
      yline(0, lcolor(black) lpattern(solid)) xline(0, lcolor(gs12) lpattern(dash))  ///
-       legend(on order(2 "Specification with First-Last Authors (N = 12273)" 4 "Specification with all Authors (N = 33057)")  pos(5) ring(0) size(small) region(fcolor(none))) xtitle("Relative Year to Move", size(small)) ytitle("Log Output", size(small))
+       legend(on order(2 "Specification with First-Last Authors (N = 15558)" 4 "Specification with all Authors (N = 42554)")  pos(5) ring(0) size(small) region(fcolor(none))) xtitle("Relative Year to Move", size(small)) ytitle("Log Output", size(small))
 graph export ../output/figures/es_combined_authors.pdf, replace
 
 use ../external/authors/field_es_coefs_1945_2023_year_second_negi, clear
@@ -42,5 +42,5 @@ replace rel = rel + 0.09 if cat == "rel"
      scatter b rel if cat == "rel", mcolor(orange%70) msymbol(smdiamond) msize(small) ///
      xlab(-10(1)10, labsize(small)) ylab(-1(.1)1, labsize(small)) ///
      yline(0, lcolor(black) lpattern(solid)) xline(0, lcolor(gs12) lpattern(dash))  ///
-       legend(on order(2 "Specification with Subfield FEs (N = 20488)" 4 "Specification without Relative Year FEs (N = 20488)")  pos(5) ring(0) size(small) region(fcolor(none))) xtitle("Relative Year to Move", size(small)) ytitle("Log Output", size(small))
+       legend(on order(2 "Specification with Subfield FEs (N = 26088)" 4 "Specification without Relative Year FEs (N = 26088)")  pos(5) ring(0) size(small) region(fcolor(none))) xtitle("Relative Year to Move", size(small)) ytitle("Log Output", size(small))
 graph export ../output/figures/es_combined_field_rel.pdf, replace
