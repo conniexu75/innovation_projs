@@ -13,3 +13,9 @@ output_local/
 # Or ignore specific types of files
 # *.log
 # *.tmp
+
+# Derived Stata author panels: regenerable, >100MB, GitHub rejects them (dropped 2026-11-27)
+derived/science_geo/create_analysis_samp/output/**/*.dta
+# US state/CBSA shapefile .dta built by analysis.do (spshape2dta from ../external/geo); regenerable, GitHub LFS budget exhausted
+analysis/science_geo/athr_prod_descriptives/code/usa_*.dta
+analysis/science_geo/cluster_descriptives/code/usa_*.dta
